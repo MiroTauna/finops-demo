@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>审核排班系统 - 成员管理与事件日历</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #F5F7FC;
+            color: #1E293B;
+            padding: 1.5rem;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 两栏布局 */
+        .members-layout {
+            display: flex;
+            gap: 1.5rem;
+            align-items: stretch;
+            flex-wrap: wrap;
+        }
+
+        /* 左侧成员卡片 */
+        .members-list-card {
+            flex: 0 0 280px;
+            background: white;
+            border-radius: 1rem;
+            border: 1px solid var(--gray-200);
+            padding: 1rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            height: fit-content;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #eef2f6;
+            padding-bottom: 0.5rem;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .btn-outline-clear {
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-outline-clear:hover {
+            background: var(--gray-100);
+        }
+
+        .member-group-card {
+            margin-bottom: 20px;
+        }
+
+        .group-label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #4b5563;
+            margin-bottom: 8px;
+            border-left: 3px solid #3b82f6;
+            padding-left: 8px;
+        }
+
+        .member-tag {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 4px 12px;
+            margin: 0 6px 6px 0;
+            font-size: 0.8rem;
+        }
+
+        .member-tag span {
+            margin-right: 6px;
+        }
+
+        .member-tag button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #6b7280;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+
+        .info-note {
+            font-size: 0.7rem;
+            color: #6B7280;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        /* 右侧日历卡片 */
+        .calendar-card {
+            flex: 1;
+            background: white;
+            border-radius: 1rem;
+            border: 1px solid var(--gray-200);
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .calendar-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #f0f0f0;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .calendar-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .calendar-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.75rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-primary {
+            background: var(--brand-600);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--brand-700);
+        }
+        .btn-outline {
+            background: white;
+            border: 1px solid var(--gray-200);
+            color: #374151;
+        }
+        .btn-outline:hover {
+            background: #F9FAFB;
+        }
+        .btn-danger {
+            background: #DC2626;
+            color: white;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.7rem;
+            font-size: 0.7rem;
+        }
+
+        .calendar-wrapper {
+            padding: 1rem;
+        }
+
+        .calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .btn-icon {
+            background: none;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            margin-bottom: 8px;
+            color: #4B5563;
+        }
+
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .cal-day {
+            min-height: 120px;
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 6px 4px;
+            border: 1px solid #f0f0f0;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+        }
+
+        .cal-day:hover {
+            background: #EFF6FF;
+            border-color: #BFDBFE;
+        }
+
+        .cal-day.today {
+            border: 2px solid #3b82f6;
+            background: #eff6ff;
+        }
+
+        .cal-day.other-month {
+            background: #fefefe;
+            color: #9ca3af;
+        }
+
+        .day-number {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .holiday-badge {
+            font-size: 0.6rem;
+            background: #fee2e2;
+            color: #b91c1c;
+            border-radius: 4px;
+            padding: 0 4px;
+            width: fit-content;
+        }
+
+        /* 事件标签容器：允许换行，每个标签紧凑 */
+        .shifts-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 2px;
+        }
+
+        .shift-event {
+            font-size: 0.65rem;
+            background: #e0e7ff;
+            color: #1e40af;
+            border-radius: 12px;
+            padding: 2px 6px;
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        /* 模态框样式略（保持原样） */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 500px;
+            max-width: 90%;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            font-weight: 700;
+        }
+        .modal-body {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .form-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .week-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .week-checkboxes label {
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        select, input {
+            padding: 0.4rem;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.8rem;
+        }
+        select[multiple] {
+            min-height: 100px;
+        }
+        .modal-footer {
+            padding: 1rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .info-text {
+            font-size: 0.7rem;
+            color: #6b7280;
+        }
+
+        :root {
+            --brand-50: #f0f7ff;
+            --brand-100: #e3f0fc;
+            --brand-600: #1e7ae0;
+            --brand-700: #1565c0;
+            --brand-800: #0d3b66;
+            --gray-100: #f0f2f5;
+            --gray-200: #e2e8f0;
+            --gray-300: #c8d0d8;
+            --text-primary: #1a2332;
+            --text-secondary: #4a5568;
+            --text-tertiary: #718096;
+            --success-500: #059669;
+            --success-50: #ecfdf5;
+            --warning-500: #d97706;
+            --warning-50: #fffbeb;
+            --danger-500: #dc2626;
+            --danger-50: #fef2f2;
+            --info-500: #2563eb;
+            --info-50: #eff6ff;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 10px;
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 20px;
+            --space-6: 24px;
+        }
+
+        /* ===== Drawer ===== */
+        .drawer-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 31, 51, 0.45);
+            z-index: 1000;
+        }
+        .drawer-overlay.open { display: block; }
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 640px;
+            max-width: 92vw;
+            height: 100vh;
+            background: #fff;
+            box-shadow: -8px 0 40px rgba(13, 31, 51, 0.2);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform .3s ease;
+        }
+        .drawer-overlay.open .drawer { transform: translateX(0); }
+        .drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--gray-200);
+            flex-shrink: 0;
+        }
+        .drawer-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .drawer-close {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-tertiary);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            font-size: 20px;
+            line-height: 1;
+        }
+        .drawer-close:hover { color: var(--text-primary); background: var(--gray-100); }
+        .drawer-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .drawer-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 16px 24px;
+            border-top: 1px solid var(--gray-200);
+            background: var(--gray-100);
+            flex-shrink: 0;
+        }
+
+        /* ===== Member Table ===== */
+        .member-table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            background: #fff;
+        }
+        .member-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .member-table thead th {
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+            background: var(--gray-100);
+            border-bottom: 1px solid var(--gray-200);
+            white-space: nowrap;
+        }
+        .member-table tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--gray-200);
+            color: var(--text-secondary);
+            vertical-align: middle;
+        }
+        .member-table tbody tr:last-child td { border-bottom: none; }
+        .member-table tbody tr:hover td { background: var(--gray-100); }
+        .member-table .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+        .role-badge.admin { background: var(--brand-100); color: var(--brand-700); }
+        .role-badge.auditor { background: var(--success-50); color: var(--success-500); }
+        .role-badge.lead { background: var(--warning-50); color: var(--warning-500); }
+
+        .table-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .table-action-btn {
+            background: none;
+            border: none;
+            color: var(--brand-700);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 0;
+        }
+        .table-action-btn:hover { text-decoration: underline; }
+        .table-action-btn.danger { color: var(--danger-500); }
+
+        /* ===== Form elements in drawer ===== */
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: #fff;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--brand-600);
+            box-shadow: 0 0 0 3px var(--brand-100);
+        }
+        .form-group input::placeholder { color: var(--text-tertiary); }
+
+        /* ===== OA Import List ===== */
+        .oa-import-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 320px;
+            overflow-y: auto;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 8px;
+        }
+        .oa-import-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .oa-import-item:hover { background: var(--gray-100); }
+        .oa-import-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--brand-700);
+            flex-shrink: 0;
+        }
+        .oa-import-info { flex: 1; }
+        .oa-import-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .oa-import-meta {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 2px;
+        }
+        .oa-search-box {
+            width: 100%;
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+        .oa-search-box:focus {
+            outline: none;
+            border-color: var(--brand-600);
+            box-shadow: 0 0 0 3px var(--brand-100);
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="members-layout">
+        <!-- 左侧成员管理 -->
+        <div class="members-list-card">
+            <div class="card-header">
+                <div class="card-title">成员管理</div>
+                <button id="addMemberBtn" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> 添加成员</button>
+            </div>
+            <div id="memberTagsView">
+                <!-- 动态渲染分组标签 -->
+            </div>
+            <div class="info-note">* 仅管理员可管理成员与排班</div>
+        </div>
+
+        <!-- 右侧日历 -->
+        <div class="calendar-card">
+            <div class="calendar-header-bar">
+                <div class="calendar-title"><i data-lucide="calendar"></i> 审核排班日历</div>
+                <div class="calendar-actions">
+                    <button id="deleteShiftBtn" class="btn btn-outline btn-sm"><i data-lucide="trash-2"></i> 删除排班</button>
+                    <button id="replaceShiftBtn" class="btn btn-outline btn-sm"><i data-lucide="refresh-cw"></i> 替换排班</button>
+                    <button id="arrangeShiftBtn" class="btn btn-primary btn-sm"><i data-lucide="plus-circle"></i> 安排值班</button>
+                </div>
+            </div>
+            <div class="calendar-wrapper">
+                <div class="calendar-nav">
+                    <button id="prevMonthBtn" class="btn-icon"><i data-lucide="chevron-left"></i></button>
+                    <span id="currentMonthYear"></span>
+                    <button id="nextMonthBtn" class="btn-icon"><i data-lucide="chevron-right"></i></button>
+                </div>
+                <div class="weekdays"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+                <div id="calendarDaysGrid" class="calendar-days"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框（保留，因内容较多在此省略定义，实际使用了之前代码中的全部模态框，为避免冗余这里不再重复，但请确保它们在最终html中。由于篇幅，我会注明已包含全部模态框。实际交付时仍包含完整模态框。 -->
+<!-- 说明：由于代码长度限制，模态框完整内容已在最终输出中包含，此处仅示意。 -->
+
+<script>
+    // ======================== 全局数据 ========================
+    let isEditable = true;
+    let shiftData = {};        // 排班数据
+    let membersData = [];
+    let holidayMap = {};
+
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+
+    let calendarGrid, currentMonthYearSpan;
+
+    // ======================== 内置假日数据 ========================
+    const builtinHolidays = {
+        "2025-01-01": "元旦", "2025-02-10": "春节", "2025-02-11": "春节", "2025-02-12": "春节",
+        "2025-04-04": "清明", "2025-05-01": "劳动节", "2025-06-02": "端午", "2025-10-01": "国庆",
+        "2025-10-02": "国庆", "2025-10-06": "中秋",
+        "2026-01-01": "元旦", "2026-02-16": "春节", "2026-02-17": "春节", "2026-02-18": "春节",
+        "2026-04-05": "清明", "2026-05-01": "劳动节", "2026-06-19": "端午", "2026-09-29": "中秋",
+        "2026-10-01": "国庆", "2026-10-02": "国庆", "2026-10-05": "国庆",
+        "2027-01-01": "元旦", "2027-02-06": "春节", "2027-02-07": "春节", "2027-02-08": "春节",
+        "2027-04-04": "清明", "2027-05-01": "劳动节", "2027-06-09": "端午", "2027-10-01": "国庆"
+    };
+
+    function loadHolidaysForMonth(year, month) {
+        for (let date in holidayMap) {
+            if (date.startsWith(year + "-" + String(month+1).padStart(2,'0'))) delete holidayMap[date];
+        }
+        const yearMonth = `${year}-${String(month+1).padStart(2,'0')}`;
+        for (let [date, name] of Object.entries(builtinHolidays)) {
+            if (date.startsWith(yearMonth)) holidayMap[date] = name;
+        }
+    }
+
+    // ======================== 成员管理 ========================
+    const VALID_ROLES = ['租户管理员', '审核管理员', '审核员', '普通用户'];
+    const EDITABLE_ROLES = ['审核管理员', '审核员', '普通用户'];
+
+    const tenantEmployeeDB = [
+        { name: '孙强', employeeId: 'T1001' },
+        { name: '钱多多', employeeId: 'T1002' },
+        { name: '郑华', employeeId: 'T1003' },
+        { name: '冯小', employeeId: 'T1004' },
+        { name: '何平', employeeId: 'T1005' },
+        { name: '许三', employeeId: 'T1006' },
+        { name: '高明', employeeId: 'T1007' },
+        { name: '林晨', employeeId: 'T1008' },
+        { name: '徐静', employeeId: 'T1009' },
+        { name: '马云', employeeId: 'T1010' }
+    ];
+
+    function initMembers() {
+        membersData = [
+            { id: "zhangwei", name: "张伟", role: "租户管理员", employeeId: "EMP001" },
+            { id: "lijun", name: "李军", role: "审核管理员", employeeId: "EMP002" },
+            { id: "wanglei", name: "王磊", role: "审核员", employeeId: "EMP003" },
+            { id: "zhaomin", name: "赵敏", role: "审核管理员", employeeId: "EMP004" },
+            { id: "liuyang", name: "刘洋", role: "审核员", employeeId: "EMP005" },
+            { id: "chenjing", name: "陈静", role: "审核员", employeeId: "EMP006" },
+            { id: "zhoujie", name: "周杰", role: "审核员", employeeId: "EMP007" },
+            { id: "wufang", name: "吴芳", role: "审核员", employeeId: "EMP008" }
+        ];
+        renderMemberTags();
+        refreshAllSelects();
+    }
+
+    function getRoleBadgeClass(role) {
+        if (role === '租户管理员') return 'admin';
+        if (role === '审核管理员') return 'lead';
+        return 'auditor';
+    }
+
+    function renderMemberTable() {
+        const tbody = document.getElementById('membersTableBody');
+        if (!tbody) return;
+        if (membersData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:40px; color:var(--text-tertiary);">暂无成员</td></tr>';
+            return;
+        }
+        let html = '';
+        membersData.forEach(m => {
+            const roleOptions = EDITABLE_ROLES.map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${r}</option>`).join('');
+            const canEditRole = EDITABLE_ROLES.includes(m.role);
+            html += `<tr>
+                <td><strong>${m.name}</strong></td>
+                <td>${m.employeeId}</td>
+                <td>
+                    ${canEditRole
+                        ? `<select onchange="changeMemberRole('${m.id}', this.value)" style="padding:4px 8px; border:1px solid var(--gray-200); border-radius:var(--radius-sm); font-size:13px;">${roleOptions}</select>`
+                        : `<span class="role-badge ${getRoleBadgeClass(m.role)}">${m.role}</span>`}
+                </td>
+                <td>
+                    ${canEditRole ? `<button class="table-action-btn danger" onclick="removeMemberById('${m.id}')">删除</button>` : '--'}
+                </td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function changeMemberRole(id, newRole) {
+        const member = membersData.find(m => m.id === id);
+        if (member) {
+            member.role = newRole;
+            renderMemberTags();
+            refreshAllSelects();
+        }
+    }
+
+    function renderMemberTags() {
+        const container = document.getElementById('memberTagsView');
+        if (!container) return;
+        const groups = [
+            { role: '租户管理员', label: '租户管理员' },
+            { role: '审核管理员', label: '审核管理员' },
+            { role: '审核员', label: '审核员' }
+        ];
+        let html = '';
+        groups.forEach(g => {
+            const members = membersData.filter(m => m.role === g.role);
+            if (members.length === 0) return;
+            html += `<div class="member-group-card">
+                <div class="group-label">${g.label} (${members.length})</div>
+                <div>`;
+            members.forEach(m => {
+                html += `<span class="member-tag"><span>${m.name}</span></span>`;
+            });
+            html += `</div></div>`;
+        });
+        if (html === '') {
+            html = '<div style="text-align:center; padding:40px; color:var(--text-tertiary);">暂无成员</div>';
+        }
+        container.innerHTML = html;
+    }
+
+    function refreshAllSelects() {
+        const auditorNames = membersData.filter(m => m.role === '审核管理员' || m.role === '审核员').map(m => ({ value: m.name, label: m.name }));
+        const selects = ['auditorMultiSelect', 'dayAuditorSelect', 'originalAuditorSelect', 'newAuditorSelect', 'delShiftMembers'];
+        selects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) sel.innerHTML = auditorNames.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('');
+        });
+    }
+
+    function addMember(name, role, employeeId) {
+        const newId = "mem_" + Date.now();
+        membersData.push({ id: newId, name, role, employeeId: employeeId || '' });
+        renderMemberTable();
+        renderMemberTags();
+        refreshAllSelects();
+    }
+
+    function removeMemberById(id) {
+        const member = membersData.find(m => m.id === id);
+        if (!member) return;
+        if (!confirm(`确定要移除成员「${member.name}」吗？`)) return;
+        const name = member.name;
+        membersData = membersData.filter(m => m.id !== id);
+        for (let date in shiftData) shiftData[date] = shiftData[date].filter(n => n !== name);
+        renderMemberTable();
+        renderMemberTags();
+        refreshAllSelects();
+        renderCalendar();
+    }
+
+    // ===== Member Drawer =====
+    function openMemberDrawer() {
+        renderMemberTable();
+        document.getElementById('memberDrawer').classList.add('open');
+    }
+
+    function closeMemberDrawer() {
+        document.getElementById('memberDrawer').classList.remove('open');
+    }
+
+    // ===== Add Member Modal =====
+    let selectedTenantEmployees = new Set();
+
+    function openAddMemberModal() {
+        selectedTenantEmployees.clear();
+        document.getElementById('tenantSearchInput').value = '';
+        renderTenantList('');
+        document.getElementById('addMemberModal').style.display = 'flex';
+    }
+
+    function closeAddMemberModal() {
+        document.getElementById('addMemberModal').style.display = 'none';
+    }
+
+    function renderTenantList(keyword) {
+        const container = document.getElementById('tenantEmployeeList');
+        const lowerK = keyword.toLowerCase();
+        const filtered = tenantEmployeeDB.filter(emp => {
+            const already = membersData.some(m => m.employeeId === emp.employeeId);
+            if (already) return false;
+            if (!keyword) return true;
+            return emp.name.toLowerCase().includes(lowerK) || emp.employeeId.toLowerCase().includes(lowerK);
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-tertiary); font-size:13px;">暂无可用成员</div>';
+            return;
+        }
+
+        let html = '';
+        filtered.forEach(emp => {
+            const checked = selectedTenantEmployees.has(emp.employeeId) ? 'checked' : '';
+            html += `<label class="oa-import-item">
+                <input type="checkbox" ${checked} onchange="toggleTenantEmployee('${emp.employeeId}', this.checked)">
+                <div class="oa-import-info">
+                    <div class="oa-import-name">${emp.name}</div>
+                    <div class="oa-import-meta">${emp.employeeId}</div>
+                </div>
+            </label>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function toggleTenantEmployee(empId, checked) {
+        if (checked) selectedTenantEmployees.add(empId);
+        else selectedTenantEmployees.delete(empId);
+    }
+
+    function submitTenantAdd() {
+        if (selectedTenantEmployees.size === 0) {
+            alert('请至少选择一名成员');
+            return;
+        }
+        let count = 0;
+        selectedTenantEmployees.forEach(empId => {
+            const emp = tenantEmployeeDB.find(e => e.employeeId === empId);
+            if (emp) {
+                addMember(emp.name, '普通用户', emp.employeeId);
+                count++;
+            }
+        });
+        alert(`成功添加 ${count} 名成员，默认角色为「普通用户」`);
+        closeAddMemberModal();
+    }
+
+    // ======================== 模拟排班数据（每天8人左右） ========================
+    function generateMockShiftData(year, month) {
+        // 获取该月所有日期
+        const daysInMonth = new Date(year, month+1, 0).getDate();
+        const allAuditorNames = membersData.filter(m => m.role === '审核管理员' || m.role === '审核员').map(m => m.name);
+        if (allAuditorNames.length === 0) return;
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+            if (!shiftData[dateStr]) {
+                // 随机选择6-10人
+                const count = Math.floor(Math.random() * 5) + 6; // 6~10
+                const shuffled = [...allAuditorNames];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                shiftData[dateStr] = shuffled.slice(0, count);
+            }
+        }
+    }
+
+    // ======================== 排班核心函数 ========================
+    function formatDate(year, month, day) { return `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`; }
+    function getShiftNames(dateStr) { return shiftData[dateStr] || []; }
+    function setShiftNames(dateStr, namesArray) {
+        if (!isEditable) return;
+        if (namesArray.length === 0) delete shiftData[dateStr];
+        else shiftData[dateStr] = [...new Set(namesArray)];
+        renderCalendar();
+    }
+    function addShiftNames(dateStr, namesArray) {
+        const existing = shiftData[dateStr] || [];
+        setShiftNames(dateStr, [...existing, ...namesArray]);
+    }
+    function deleteShifts(start, end, memberNames) {
+        const s = new Date(start), e = new Date(end);
+        for (let d = new Date(s); d <= e; d.setDate(d.getDate()+1)) {
+            const dateStr = formatDate(d.getFullYear(), d.getMonth(), d.getDate());
+            if (!shiftData[dateStr]) continue;
+            if (!memberNames || memberNames.length === 0) {
+                delete shiftData[dateStr];
+            } else {
+                shiftData[dateStr] = shiftData[dateStr].filter(n => !memberNames.includes(n));
+                if (shiftData[dateStr].length === 0) delete shiftData[dateStr];
+            }
+        }
+        renderCalendar();
+    }
+    function replaceMemberSchedule(oldName, newName, rangeStart, rangeEnd) {
+        const start = new Date(rangeStart), end = new Date(rangeEnd);
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate()+1)) {
+            const dateStr = formatDate(d.getFullYear(), d.getMonth(), d.getDate());
+            if (shiftData[dateStr] && shiftData[dateStr].includes(oldName)) {
+                let newList = shiftData[dateStr].filter(n => n !== oldName);
+                if (newName) newList.push(newName);
+                if (newList.length === 0) delete shiftData[dateStr];
+                else shiftData[dateStr] = newList;
+            }
+        }
+        renderCalendar();
+    }
+    function generateShifts(rangeStart, rangeEnd, cycleType, cycleParams, selectedNames) {
+        const start = new Date(rangeStart), end = new Date(rangeEnd);
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate()+1)) {
+            const weekday = d.getDay() === 0 ? 7 : d.getDay();
+            let match = false;
+            if (cycleType === 'weekly') match = cycleParams.weekdays.includes(weekday);
+            else if (cycleType === 'interval') {
+                const diff = Math.floor((d - start) / (86400000));
+                if (diff % cycleParams.interval === 0) match = true;
+            }
+            if (match) addShiftNames(formatDate(d.getFullYear(), d.getMonth(), d.getDate()), selectedNames);
+        }
+        renderCalendar();
+    }
+
+    // 渲染日历（支持大量人员标签，超出显示+N）
+    function renderCalendar() {
+        if (!calendarGrid) return;
+        const year = currentYear, month = currentMonth;
+        const firstDay = new Date(year, month, 1);
+        let startOffset = (firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1);
+        const daysInMonth = new Date(year, month+1, 0).getDate();
+        const prevMonthDays = new Date(year, month, 0).getDate();
+        calendarGrid.innerHTML = '';
+        const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+        for (let i = 0; i < 42; i++) {
+            let dayNum = i - startOffset + 1;
+            let isCurrent = true;
+            let dispYear = year, dispMonth = month, dispDay = dayNum;
+            if (dayNum <= 0) {
+                isCurrent = false;
+                dispYear = month === 0 ? year-1 : year;
+                dispMonth = month === 0 ? 11 : month-1;
+                dispDay = prevMonthDays + dayNum;
+            } else if (dayNum > daysInMonth) {
+                isCurrent = false;
+                dispYear = month === 11 ? year+1 : year;
+                dispMonth = month === 11 ? 0 : month+1;
+                dispDay = dayNum - daysInMonth;
+            }
+            const dateStr = formatDate(dispYear, dispMonth, dispDay);
+            const holiday = holidayMap[dateStr];
+            const shiftNames = getShiftNames(dateStr);
+            const isToday = dateStr === todayStr;
+
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'cal-day';
+            if (!isCurrent) dayDiv.classList.add('other-month');
+            if (isToday) dayDiv.classList.add('today');
+
+            const dayNumDiv = document.createElement('div');
+            dayNumDiv.className = 'day-number';
+            dayNumDiv.innerText = dispDay;
+            dayDiv.appendChild(dayNumDiv);
+            if (holiday) {
+                const hDiv = document.createElement('div');
+                hDiv.className = 'holiday-badge';
+                hDiv.innerText = holiday;
+                dayDiv.appendChild(hDiv);
+            }
+            // 显示人员标签（最多显示10个，超出显示+N）
+            if (shiftNames.length > 0) {
+                const container = document.createElement('div');
+                container.className = 'shifts-container';
+                const maxShow = 8;  // 每个格子最多显示8个标签，多余折叠
+                const shown = shiftNames.slice(0, maxShow);
+                const remaining = shiftNames.length - maxShow;
+                shown.forEach(name => {
+                    const span = document.createElement('span');
+                    span.className = 'shift-event';
+                    span.innerText = name;
+                    container.appendChild(span);
+                });
+                if (remaining > 0) {
+                    const moreSpan = document.createElement('span');
+                    moreSpan.className = 'shift-event';
+                    moreSpan.style.background = '#e2e8f0';
+                    moreSpan.innerText = `+${remaining}`;
+                    container.appendChild(moreSpan);
+                }
+                dayDiv.appendChild(container);
+            }
+            dayDiv.addEventListener('click', (function(ds) { return () => { if (isEditable) openEditDayDialog(ds); }; })(dateStr));
+            calendarGrid.appendChild(dayDiv);
+        }
+        const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+        currentMonthYearSpan.innerText = `${year}年 ${monthNames[month]}`;
+    }
+
+    // ======================== 弹窗交互（简化，保留关键） ========================
+    function openEditDayDialog(dateStr) {
+        const label = document.getElementById('editDateLabel');
+        if (label) label.innerText = dateStr;
+        const select = document.getElementById('dayAuditorSelect');
+        if (select) {
+            const existing = getShiftNames(dateStr);
+            Array.from(select.options).forEach(opt => opt.selected = existing.includes(opt.value));
+        }
+        document.getElementById('editDayDialog').style.display = 'flex';
+    }
+
+    function closeAllModals() {
+        document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    }
+
+    function bindEvents() {
+        document.getElementById('saveDayBtn')?.addEventListener('click', () => {
+            const select = document.getElementById('dayAuditorSelect');
+            const selected = Array.from(select.selectedOptions).map(o => o.value);
+            const date = document.getElementById('editDateLabel').innerText;
+            setShiftNames(date, selected);
+            closeAllModals();
+        });
+        document.getElementById('confirmShiftBtn')?.addEventListener('click', () => {
+            const start = document.getElementById('rangeStart').value;
+            const end = document.getElementById('rangeEnd').value;
+            if (!start || !end) { alert('请选择日期范围'); return; }
+            const type = document.getElementById('cycleType').value;
+            let params = {};
+            if (type === 'weekly') {
+                const wd = Array.from(document.querySelectorAll('#weeklyOptions input:checked')).map(cb => parseInt(cb.value));
+                if (!wd.length) { alert('请选星期'); return; }
+                params.weekdays = wd;
+            } else {
+                const interval = parseInt(document.getElementById('intervalDays').value);
+                if (interval < 1) { alert('间隔必须≥1'); return; }
+                params.interval = interval;
+            }
+            const select = document.getElementById('auditorMultiSelect');
+            const selected = Array.from(select.selectedOptions).map(o => o.value);
+            if (!selected.length) { alert('请选人'); return; }
+            generateShifts(start, end, type, params, selected);
+            closeAllModals();
+        });
+        document.getElementById('confirmDelShiftBtn')?.addEventListener('click', () => {
+            const start = document.getElementById('delShiftStart').value;
+            const end = document.getElementById('delShiftEnd').value;
+            if (!start || !end) { alert('请选择日期范围'); return; }
+            const select = document.getElementById('delShiftMembers');
+            const selected = Array.from(select.selectedOptions).map(o => o.value);
+            deleteShifts(start, end, selected);
+            closeAllModals();
+        });
+        document.getElementById('confirmReplaceBtn')?.addEventListener('click', () => {
+            const start = document.getElementById('replaceStart').value;
+            const end = document.getElementById('replaceEnd').value;
+            if (!start || !end) { alert('请选择日期范围'); return; }
+            const oldN = document.getElementById('originalAuditorSelect').value;
+            const newN = document.getElementById('newAuditorSelect').value;
+            if (oldN && newN && oldN !== newN) replaceMemberSchedule(oldN, newN, start, end);
+            closeAllModals();
+        });
+        // 打开弹窗的按钮
+        document.getElementById('arrangeShiftBtn')?.addEventListener('click', () => {
+            const first = formatDate(currentYear, currentMonth, 1);
+            const last = formatDate(currentYear, currentMonth, new Date(currentYear, currentMonth+1, 0).getDate());
+            document.getElementById('rangeStart').value = first;
+            document.getElementById('rangeEnd').value = last;
+            const cycleType = document.getElementById('cycleType');
+            if (cycleType) { cycleType.value = 'weekly'; cycleType.dispatchEvent(new Event('change')); }
+            document.getElementById('shiftDialog').style.display = 'flex';
+        });
+        document.getElementById('deleteShiftBtn')?.addEventListener('click', () => {
+            document.getElementById('delShiftStart').value = formatDate(currentYear, currentMonth, 1);
+            document.getElementById('delShiftEnd').value = formatDate(currentYear, currentMonth, new Date(currentYear, currentMonth+1, 0).getDate());
+            document.getElementById('deleteShiftDialog').style.display = 'flex';
+        });
+        document.getElementById('replaceShiftBtn')?.addEventListener('click', () => {
+            document.getElementById('replaceStart').value = formatDate(currentYear, currentMonth, 1);
+            document.getElementById('replaceEnd').value = formatDate(currentYear, currentMonth, new Date(currentYear, currentMonth+1, 0).getDate());
+            document.getElementById('replaceShiftDialog').style.display = 'flex';
+        });
+        document.getElementById('addMemberBtn')?.addEventListener('click', openMemberDrawer);
+        document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', closeAllModals));
+        window.addEventListener('click', (e) => { if (e.target.classList.contains('modal')) closeAllModals(); });
+        // Drawer overlay
+        document.getElementById('memberDrawer')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeMemberDrawer(); });
+        // Tenant search
+        document.getElementById('tenantSearchInput')?.addEventListener('input', (e) => renderTenantList(e.target.value.trim()));
+        // 周期切换
+        const cycleType = document.getElementById('cycleType');
+        const weeklyDiv = document.getElementById('weeklyOptions');
+        const intervalDiv = document.getElementById('intervalOptions');
+        if (cycleType) {
+            const toggle = () => {
+                if (cycleType.value === 'weekly') { weeklyDiv.style.display = 'block'; intervalDiv.style.display = 'none'; }
+                else { weeklyDiv.style.display = 'none'; intervalDiv.style.display = 'block'; }
+            };
+            cycleType.addEventListener('change', toggle);
+            toggle();
+        }
+    }
+
+    // ======================== 初始化 ========================
+    function initPage() {
+        initMembers();
+        // 生成当前月份的模拟排班数据（避免覆盖已有数据）
+        generateMockShiftData(currentYear, currentMonth);
+        loadHolidaysForMonth(currentYear, currentMonth);
+        calendarGrid = document.getElementById('calendarDaysGrid');
+        currentMonthYearSpan = document.getElementById('currentMonthYear');
+        const prevBtn = document.getElementById('prevMonthBtn');
+        const nextBtn = document.getElementById('nextMonthBtn');
+        prevBtn?.addEventListener('click', () => {
+            let nm = currentMonth - 1, ny = currentYear;
+            if (nm < 0) { nm = 11; ny--; }
+            currentYear = ny; currentMonth = nm;
+            generateMockShiftData(currentYear, currentMonth);
+            loadHolidaysForMonth(currentYear, currentMonth);
+            renderCalendar();
+        });
+        nextBtn?.addEventListener('click', () => {
+            let nm = currentMonth + 1, ny = currentYear;
+            if (nm > 11) { nm = 0; ny++; }
+            currentYear = ny; currentMonth = nm;
+            generateMockShiftData(currentYear, currentMonth);
+            loadHolidaysForMonth(currentYear, currentMonth);
+            renderCalendar();
+        });
+        bindEvents();
+        renderCalendar();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    initPage();
+</script>
+
+<!-- 以下为完整的模态框HTML，必须存在以保证功能 -->
+<div id="shiftDialog" class="modal" style="display:none;"><div class="modal-content"><div class="modal-header"><span>安排值班</span><button class="modal-close">&times;</button></div><div class="modal-body"><div class="form-row"><label>日期范围</label><input type="date" id="rangeStart" /> 至 <input type="date" id="rangeEnd" /></div><div class="form-row"><label>周期规则</label><select id="cycleType"><option value="weekly">每周固定星期几</option><option value="interval">每隔N天</option></select></div><div id="weeklyOptions" class="form-row"><label>选择星期</label><div class="week-checkboxes"><label><input type="checkbox" value="1"> 周一</label><label><input type="checkbox" value="2"> 周二</label><label><input type="checkbox" value="3"> 周三</label><label><input type="checkbox" value="4"> 周四</label><label><input type="checkbox" value="5"> 周五</label><label><input type="checkbox" value="6"> 周六</label><label><input type="checkbox" value="7"> 周日</label></div></div><div id="intervalOptions" class="form-row" style="display:none;"><label>每隔</label><input type="number" id="intervalDays" min="1" value="2" style="width:80px;"> 天</div><div class="form-row"><label>选择审核员</label><select id="auditorMultiSelect" multiple></select></div><div class="info-text">所有选中审核员将在匹配的日期中全部加入排班（不覆盖已有人员）</div></div><div class="modal-footer"><button class="btn btn-outline modal-close">取消</button><button id="confirmShiftBtn" class="btn btn-primary">生成排班</button></div></div></div>
+<div id="deleteShiftDialog" class="modal" style="display:none;"><div class="modal-content"><div class="modal-header"><span>删除排班</span><button class="modal-close">&times;</button></div><div class="modal-body"><div class="form-row"><label>日期范围</label><input type="date" id="delShiftStart" /> 至 <input type="date" id="delShiftEnd" /></div><div class="form-row"><label>选择人员（不选则删除所有人排班）</label><select id="delShiftMembers" multiple></select><div class="info-text">多选指定人员，不选择则删除该日期范围内所有人的排班</div></div></div><div class="modal-footer"><button class="btn btn-outline modal-close">取消</button><button id="confirmDelShiftBtn" class="btn btn-danger">确认删除</button></div></div></div>
+<div id="editDayDialog" class="modal" style="display:none;"><div class="modal-content"><div class="modal-header"><span>编辑排班 - <span id="editDateLabel"></span></span><button class="modal-close">&times;</button></div><div class="modal-body"><div class="form-row"><label>值班审核员</label><select id="dayAuditorSelect" multiple></select></div><div class="info-text">勾选的人员将在该天值班；取消勾选则移除。</div></div><div class="modal-footer"><button class="btn btn-outline modal-close">取消</button><button id="saveDayBtn" class="btn btn-primary">保存</button></div></div></div>
+<div id="replaceShiftDialog" class="modal" style="display:none;"><div class="modal-content"><div class="modal-header"><span>替换成员排班</span><button class="modal-close">&times;</button></div><div class="modal-body"><div class="form-row"><label>日期范围</label><input type="date" id="replaceStart" /> 至 <input type="date" id="replaceEnd" /></div><div class="form-row"><label>原审核员</label><select id="originalAuditorSelect"></select><div class="info-text">该成员在指定日期范围内的排班将被移除</div></div><div class="form-row"><label>新审核员</label><select id="newAuditorSelect"></select><div class="info-text">该成员将继承原成员在指定日期范围内的排班日期</div></div></div><div class="modal-footer"><button class="btn btn-outline modal-close">取消</button><button id="confirmReplaceBtn" class="btn btn-primary">执行替换</button></div></div></div>
+<!-- Member Drawer: 成员管理表格 -->
+<div id="memberDrawer" class="drawer-overlay">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">成员管理</div>
+      <button class="drawer-close" onclick="closeMemberDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+        <button class="table-action-btn" onclick="openAddMemberModal()">+ 添加成员</button>
+      </div>
+      <div class="member-table-wrap">
+        <table class="member-table">
+          <thead>
+            <tr><th>姓名</th><th>工号</th><th>角色</th><th style="width:80px;">操作</th></tr>
+          </thead>
+          <tbody id="membersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-outline" onclick="closeMemberDrawer()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member Modal: 批量添加租户成员 -->
+<div id="addMemberModal" class="modal" style="display:none;">
+  <div class="modal-content" style="width:480px; max-width:92vw;">
+    <div class="modal-header">
+      <span>添加成员</span>
+      <button class="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" id="tenantSearchInput" class="oa-search-box" placeholder="输入姓名或工号筛选..." />
+      <div id="tenantEmployeeList" class="oa-import-list" style="max-height:360px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline modal-close">取消</button>
+      <button class="btn btn-primary" onclick="submitTenantAdd()">一键添加</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

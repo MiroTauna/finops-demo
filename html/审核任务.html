@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>审核任务 - 任务审核系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { margin: 0; padding: var(--space-8); }
+
+  /* 任务名称改为普通文本可点击复制 */
+  .task-name-text {
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color .15s;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .task-name-text:hover {
+    color: var(--brand-700);
+    background: var(--brand-50);
+  }
+
+  /* 收藏按钮 - 灰色图标 */
+  .favorite-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9ca3af !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all .15s;
+  }
+  .favorite-btn:hover {
+    color: #d97706 !important;
+    background: var(--warning-50);
+  }
+  .favorite-btn.favorited, .favorite-btn[data-favorite="true"] {
+    color: #d97706 !important;
+  }
+  .favorite-btn i {
+    width: 16px !important;
+    height: 16px !important;
+    display: block !important;
+  }
+
+  /* 复制按钮 - 灰色图标 */
+  .copy-task-name-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9ca3af !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-left: 4px;
+    transition: all .15s;
+  }
+  .copy-task-name-btn:hover {
+    color: var(--brand-700) !important;
+    background: var(--brand-50);
+  }
+  .copy-task-name-btn i {
+    width: 14px !important;
+    height: 14px !important;
+    display: block !important;
+  }
+
+  /* 展开按钮 - 灰色图标 */
+  .expand-btn {
+    color: #9ca3af !important;
+  }
+  .expand-btn:hover {
+    color: var(--text-primary) !important;
+    background: var(--bg-hover);
+  }
+  .expand-btn i {
+    width: 18px !important;
+    height: 18px !important;
+    display: block !important;
+  }
+
+  /* ===== 表头排序 ===== */
+  .sortable-th {
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    padding-right: 24px !important;
+  }
+  .sortable-th:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .sort-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 4px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-tertiary);
+  }
+  .sortable-th.is-asc .sort-icon,
+  .sortable-th.is-desc .sort-icon {
+    color: var(--primary-600);
+  }
+  .sort-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+  .sort-icon .asc-arrow { display: none; }
+  .sort-icon .desc-arrow { display: none; }
+  .sortable-th.is-asc .asc-arrow { display: block; }
+  .sortable-th.is-asc .both-arrows { display: none; }
+  .sortable-th.is-desc .desc-arrow { display: block; }
+  .sortable-th.is-desc .both-arrows { display: none; }
+
+  /* ===== GPU筛选 ===== */
+  .gpu-custom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .gpu-custom .input {
+    flex: 1;
+    padding: var(--space-1) var(--space-2);
+    font-size: 13px;
+  }
+  .gpu-custom .input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  /* ===== 审核抽屉 重设计 ===== */
+  .audit-drawer { width: 600px; max-width: 96vw; }
+  .audit-drawer .drawer-header {
+    padding: var(--space-4) var(--space-6);
+    align-items: flex-start;
+  }
+  .audit-drawer .drawer-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .audit-drawer .drawer-subtitle {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+  .audit-drawer .drawer-body {
+    padding: 0;
+    background: var(--bg-base);
+  }
+  .audit-section {
+    background: var(--bg-surface);
+    margin: 0 0 8px;
+    padding: var(--space-5) var(--space-6);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .audit-section:last-child { border-bottom: none; }
+  .audit-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-3);
+  }
+  .audit-section-header h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .audit-section-header h3 .required-mark { color: var(--danger-500); }
+  .audit-section-header .section-hint {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    padding: 2px 8px;
+    background: var(--bg-hover);
+    border-radius: 10px;
+  }
+
+  /* 任务信息 grid */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3) var(--space-4);
+  }
+  .info-grid .info-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .info-grid .info-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .info-grid .info-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .info-grid .info-value .status-text { font-size: 13px; }
+
+  /* 自动化检查项 列表 */
+  .auto-check-list { display: flex; flex-direction: column; gap: 8px; }
+  .auto-check-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+  .auto-check-item.is-pass { border-color: #c6e9d4; background: var(--success-50); }
+  .auto-check-item.is-fail { border-color: #f5c4c4; background: var(--danger-50); }
+  .auto-check-item .check-icon {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auto-check-item.is-pass .check-icon { background: var(--success-500); color: #fff; }
+  .auto-check-item.is-fail .check-icon { background: var(--danger-500); color: #fff; }
+  .auto-check-item .check-body { flex: 1; min-width: 0; }
+  .auto-check-item .check-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .auto-check-item .check-detail {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    line-height: 1.5;
+  }
+  .auto-check-item.is-pass .check-detail { color: #0a6e4c; }
+  .auto-check-item.is-fail .check-detail { color: #9b1c1c; }
+  .auto-check-item .check-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+  }
+  .auto-check-item.is-pass .check-badge { background: #c6e9d4; color: var(--success-500); }
+  .auto-check-item.is-fail .check-badge { background: #f5c4c4; color: var(--danger-500); }
+
+  /* AI 建议 */
+  .ai-suggestion {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: linear-gradient(135deg, var(--info-50) 0%, #f3f0ff 100%);
+    border: 1px solid #d4dbff;
+    border-radius: var(--radius-md);
+  }
+  .ai-suggestion .ai-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ai-suggestion .ai-text {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .ai-suggestion .ai-text strong { color: var(--text-primary); }
+
+  /* 人工审核 动态规则 */
+  .manual-rule-group { display: flex; flex-direction: column; gap: var(--space-5); }
+  .manual-rule-block { display: flex; flex-direction: column; gap: var(--space-2); }
+  .manual-rule-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .manual-rule-label .required-mark { color: var(--danger-500); }
+  .manual-rule-label .type-tag {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-hover);
+    color: var(--text-tertiary);
+  }
+  .manual-rule-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .manual-rule-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 10px var(--space-3);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    background: var(--bg-surface);
+    transition: all .15s;
+  }
+  .manual-rule-option:hover { border-color: var(--brand-600); background: var(--brand-50); }
+  .manual-rule-option.is-checked {
+    border-color: var(--brand-600);
+    background: var(--brand-50);
+  }
+  .manual-rule-option.is-trigger.is-checked {
+    border-color: var(--danger-500);
+    background: var(--danger-50);
+  }
+  .manual-rule-option input { margin-top: 2px; accent-color: var(--brand-700); }
+  .manual-rule-option .opt-text { flex: 1; }
+  .manual-rule-option .opt-label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .manual-rule-option .opt-remark {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+  .manual-rule-option.is-trigger.is-checked .opt-label { color: var(--danger-500); }
+  .manual-rule-option .opt-cascade-tag {
+    flex-shrink: 0;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--danger-50);
+    color: var(--danger-500);
+    font-weight: 600;
+  }
+  .cascade-child {
+    margin-top: var(--space-3);
+    margin-left: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-left: 2px solid var(--danger-500);
+    background: var(--danger-50);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    animation: slideDown .2s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .cascade-child .manual-rule-label { color: var(--danger-500); }
+  .cascade-child .manual-rule-option { background: #fff; }
+
+  /* 备注 */
+  .audit-drawer textarea.textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .audit-drawer textarea.textarea:focus {
+    outline: none;
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 3px var(--brand-100);
+  }
+
+  /* 强制拦截确认弹窗 */
+  .confirm-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 31, 51, 0.55);
+    z-index: 1100;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-modal-overlay.open { display: flex; }
+  .confirm-modal {
+    width: 420px;
+    max-width: 92vw;
+    background: var(--bg-surface);
+    border-radius: 12px;
+    padding: var(--space-6);
+    box-shadow: 0 20px 60px rgba(13, 31, 51, 0.35);
+    text-align: center;
+  }
+  .confirm-modal .confirm-icon-wrap {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-4);
+    border-radius: 50%;
+    background: var(--danger-50);
+    color: var(--danger-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-modal h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+  }
+  .confirm-modal p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: var(--space-5);
+  }
+  .confirm-modal .confirm-warn {
+    padding: var(--space-3) var(--space-4);
+    background: var(--danger-50);
+    border-left: 3px solid var(--danger-500);
+    border-radius: 4px;
+    text-align: left;
+    font-size: 12px;
+    color: #9b1c1c;
+    margin-bottom: var(--space-5);
+    line-height: 1.6;
+  }
+  .confirm-modal .confirm-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+  }
+  .confirm-modal .confirm-actions button { min-width: 100px; }
+  /* ===== Escalation Status Tags ===== */
+  .escalation-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--warning-50);
+    color: var(--warning-500);
+  }
+  .escalation-badge.resolved {
+    background: var(--success-50);
+    color: var(--success-500);
+  }
+
+  .view-tabs .time-filter {
+    margin-bottom: 0;
+  }
+
+  /* ===== Admin Audit Drawer Sections ===== */
+  .admin-original-audit {
+    background: var(--bg-hover);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .admin-original-audit .orig-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    margin-bottom: var(--space-2);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .admin-original-audit .orig-row {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-default);
+    font-size: 13px;
+  }
+  .admin-original-audit .orig-row:last-child {
+    border-bottom: none;
+  }
+  .admin-original-audit .orig-label {
+    color: var(--text-secondary);
+  }
+  .admin-original-audit .orig-value {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .escalate-reason-box {
+    background: var(--warning-50);
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .escalate-reason-box .reason-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warning-500);
+    margin-bottom: var(--space-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .escalate-reason-box .reason-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ===== History Record Type Tags ===== */
+  .history-type-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .history-type-tag.escalation {
+    background: var(--warning-50);
+    color: var(--warning-500);
+  }
+  .history-type-tag.admin {
+    background: var(--info-50);
+    color: var(--info-500);
+  }
+</style>
+</head>
+<body>
+
+<!-- View Tabs -->
+<div class="view-tabs" style="margin-bottom: var(--space-4); display:flex; justify-content:space-between; align-items:center;">
+  <div class="time-filter">
+    <button class="time-filter-tab active" onclick="switchTaskView('list', this)">任务列表</button>
+    <button class="time-filter-tab" onclick="switchTaskView('escalated', this)">上升审核 <span class="escalation-badge" style="margin-left:4px;" id="escalatedBadge">1</span></button>
+  </div>
+  <button class="btn btn-primary" onclick="goToBatchAudit()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+    前往审核
+    <span class="escalation-badge" id="batchAuditBadge" style="margin-left:6px; background:var(--brand-100); color:var(--brand-700);">2</span>
+  </button>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+  <!-- 筛选行 -->
+  <div class="filter-row">
+
+    <div class="filter-group">
+      <label>工作空间名称</label>
+      <select>
+        <option>全部</option>
+        <option>cv-training</option>
+        <option>nlp-llm</option>
+        <option>speech-asr</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>任务状态</label>
+      <div class="multi-select-wrap">
+        <div class="multi-select-trigger" onclick="toggleMultiSelect(this)">
+          <span>运行中、排队中</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-option" onclick="event.stopPropagation()">
+            <input type="checkbox"><span class="opt-label">环境准备中</span><span class="opt-count">12</span>
+          </div>
+          <div class="multi-select-option" onclick="event.stopPropagation()">
+            <input type="checkbox" checked><span class="opt-label">运行中</span><span class="opt-count active">45</span>
+          </div>
+          <div class="multi-select-option" onclick="event.stopPropagation()">
+            <input type="checkbox" checked><span class="opt-label">排队中</span><span class="opt-count active">23</span>
+          </div>
+          <div class="multi-select-option" onclick="event.stopPropagation()">
+            <input type="checkbox"><span class="opt-label">已完成</span><span class="opt-count">8</span>
+          </div>
+          <div class="multi-select-option" onclick="event.stopPropagation()">
+            <input type="checkbox"><span class="opt-label">已失败</span><span class="opt-count">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>任务创建时间</label>
+      <div class="range-picker">
+        <div class="range-picker-trigger" onclick="toggleRangePanel('createTimePanel')">
+          <span id="createTimeLabel">全部时间</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+        <div class="range-picker-panel" id="createTimePanel">
+          <div class="range-presets">
+            <button onclick="setPreset('createTime', '全部时间')">全部时间</button>
+            <button onclick="setPreset('createTime', '今天')">今天</button>
+            <button onclick="setPreset('createTime', '昨天')">昨天</button>
+            <button onclick="setPreset('createTime', '近7天')">近7天</button>
+            <button onclick="setPreset('createTime', '近30天')">近30天</button>
+          </div>
+          <div class="range-custom">
+            <input type="datetime-local" step="1" id="createTimeStart" value="2026-05-01T00:00:00">
+            <span>~</span>
+            <input type="datetime-local" step="1" id="createTimeEnd" value="2026-05-10T23:59:59">
+            <button class="btn btn-primary btn-sm" onclick="confirmCustomRange('createTime')">确定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>审核时间</label>
+      <div class="range-picker">
+        <div class="range-picker-trigger" onclick="toggleRangePanel('auditTimePanel')">
+          <span id="auditTimeLabel">全部时间</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+        <div class="range-picker-panel" id="auditTimePanel">
+          <div class="range-presets">
+            <button onclick="setPreset('auditTime', '全部时间')">全部时间</button>
+            <button onclick="setPreset('auditTime', '今天')">今天</button>
+            <button onclick="setPreset('auditTime', '昨天')">昨天</button>
+            <button onclick="setPreset('auditTime', '近7天')">近7天</button>
+            <button onclick="setPreset('auditTime', '近30天')">近30天</button>
+          </div>
+          <div class="range-custom">
+            <input type="datetime-local" step="1" id="auditTimeStart">
+            <span>~</span>
+            <input type="datetime-local" step="1" id="auditTimeEnd">
+            <button class="btn btn-primary btn-sm" onclick="confirmCustomRange('auditTime')">确定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>审核状态</label>
+      <select>
+        <option>全部</option>
+        <option>待审核</option>
+        <option>已审核</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>最新问题分类</label>
+      <select>
+        <option>全部</option>
+        <option>重启次数大于3次</option>
+        <option>存在重复任务</option>
+        <option>任务hung住</option>
+        <option>有效任务</option>
+        <option>训练任务GPU利用率低于70%</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>最新处理结论</label>
+      <select>
+        <option>全部</option>
+        <option>有效任务，审核通过</option>
+        <option>异常任务，审核拦截</option>
+        <option>审核时已停止</option>
+        <option>审核时已失败</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>拦截项</label>
+      <select>
+        <option>对比实验组数不超过3组</option>
+        <option>重启次数超过3次</option>
+        <option>GPU利用率不足70%</option>
+        <option>发版任务不超过1组</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>GPU卡数</label>
+      <div class="range-picker">
+        <div class="range-picker-trigger" onclick="toggleGPUPanel()">
+          <span id="gpuLabel">全部</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+        <div class="range-picker-panel" id="gpuPanel" style="width: 200px;">
+          <div class="range-presets">
+            <button onclick="setGPUPreset('全部', '', '')">全部</button>
+            <button onclick="setGPUPreset('≤64', '≤', 64)">≤64</button>
+            <button onclick="setGPUPreset('65-128', 'custom', 0, 128)">65-128</button>
+            <button onclick="setGPUPreset('129-256', 'custom', 129, 256)">129-256</button>
+            <button onclick="setGPUPreset('257-512', 'custom', 257, 512)">257-512</button>
+            <button onclick="setGPUPreset('>512', '>', 512)">&gt;512</button>
+          </div>
+          <div class="gpu-custom" style="padding: 12px; border-top: 1px solid var(--border-light);">
+            <input type="number" class="input" id="gpuMinInput" placeholder="最小卡数" style="width: 70px;" oninput="setGPUCustom()">
+            <span style="margin: 0 4px;">-</span>
+            <input type="number" class="input" id="gpuMaxInput" placeholder="最大卡数" style="width: 70px;" oninput="setGPUCustom()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 搜索行 -->
+  <div class="filter-search-row">
+    <div class="checkbox-wrap">
+      <input type="checkbox" id="filterMine" checked>
+      <label for="filterMine">我审核的</label>
+    </div>
+    <div class="checkbox-wrap">
+      <input type="checkbox" id="filterFavorite">
+      <label for="filterFavorite">我收藏的</label>
+    </div>
+    <div class="filter-search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" placeholder="搜索任务名称、任务ID、创建人、审核人">
+    </div>
+    <button class="btn btn-secondary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> 查询</button>
+    <button class="btn btn-primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l18 0M12 3l0 18M12 3l-7 7M12 3l7 7"></path></svg> 重置</button>
+  </div>
+</div>
+
+<!-- 表格区域 -->
+<div class="table-scroll-wrapper">
+  <table class="task-table">
+    <thead>
+      <tr>
+        <th style="width: var(--task-name-col-width);">任务名称</th>
+        <th>任务状态</th><th>创建人</th><th>工作空间</th>
+        <th>GPU卡数</th>
+        <th class="sortable-th" onclick="toggleSort('createTime')" id="th_createTime">创建时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
+        <th class="sortable-th" onclick="toggleSort('startTime')" id="th_startTime">启动时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
+        <th class="sortable-th" onclick="toggleSort('endTime')" id="th_endTime">结束时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
+        <th>AI审核建议</th><th>审核人</th><th>最新问题分类</th>
+        <th>最新审核结论</th><th>拦截项</th><th>任务最新审核时间</th>
+        <th style="width: var(--action-col-width);">任务操作</th>
+      </tr>
+    </thead>
+    <tbody id="taskTableBody">
+      <!-- 任务1：待审核，运行中 -->
+      <tr data-task-id="t-20260510001" class="primary-row" data-gpu-cards="128" data-create-time="2026-05-10 08:32" data-start-time="2026-05-10 10:38" data-end-time="">
+        <td class="task-name-cell">
+          <div class="task-name-wrapper">
+            <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </span>
+            <button class="favorite-btn" data-favorite="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <span class="task-name-text" title="yolov8-large-train-v3" data-copy-name="yolov8-large-train-v3" style="font-weight:600;color:#1a2332;cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;border-radius:4px;transition:color 0.15s;">yolov8-large-train-v3</span>
+            <button class="copy-task-name-btn" data-copy-name="yolov8-large-train-v3" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;margin-left:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+          </div>
+          <div class="task-meta" style="font-size:12px;color:#718096;margin-top:4px;"><span style="color:#d97706;">待审核</span> &middot; t-20260510001</div>
+        </td>
+        <td class="nowrap-cell"><span class="status-text running">运行中</span></td>
+        <td>李明</td><td>cv-training</td>
+        <td class="nowrap-cell">128</td>
+        <td class="nowrap-cell">2026-05-10 08:32</td>
+        <td class="nowrap-cell">2026-05-10 10:38</td><td class="nowrap-cell">--</td>
+        <td><div class="machine-text" title="建议重点检查运行时长、GPU利用率、是否存在多组对比实验">建议重点检查运行时长...</div></td>
+        <td>--</td><td>--</td>
+        <td><span class="conclusion-badge pending">未审核</span></td>
+        <td class="intercept-cell">--</td>
+        <td class="nowrap-cell">--</td>
+        <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260510001', 'yolov8-large-train-v3')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260510001', 'yolov8-large-train-v3')">上升复核</button></div></td>
+      </tr>
+      <tr class="secondary-row" data-parent="t-20260510001"><td colspan="16"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>--</td><td>运行中</td><td>--</td><td>未审核</td><td>--</td><td>--</td></tr></tbody></table></div></td></tr>
+
+      <!-- 任务2：已拦截 -->
+      <tr data-task-id="t-20260509018" class="primary-row" data-gpu-cards="512" data-create-time="2026-05-09 14:20" data-start-time="2026-05-09 14:50" data-end-time="2026-05-11 15:05">
+        <td class="task-name-cell">
+          <div class="task-name-wrapper">
+            <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </span>
+            <button class="favorite-btn" data-favorite="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <span class="task-name-text" title="resnet50-imagenet-epoch300" data-copy-name="resnet50-imagenet-epoch300" style="font-weight:600;color:#1a2332;cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;border-radius:4px;">resnet50-imagenet-epoch300</span>
+            <button class="copy-task-name-btn" data-copy-name="resnet50-imagenet-epoch300" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;margin-left:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+          </div>
+          <div class="task-meta" style="font-size:12px;color:#718096;margin-top:4px;"><span style="color:#059669;">已审核</span> &middot; t-20260509018 &middot; <span class="escalation-badge">已上升审核</span></div>
+        </td>
+        <td class="nowrap-cell"><span class="status-text completed">已完成</span></td>
+        <td>赵强</td><td>cv-training</td>
+        <td class="nowrap-cell">512</td>
+        <td class="nowrap-cell">2026-05-09 14:20</td>
+        <td class="nowrap-cell">2026-05-09 14:50</td><td class="nowrap-cell">2026-05-11 15:05</td>
+        <td><div class="machine-text" title="运行时长超限48h、GPU利用率52%，建议沟通优化">运行时长超限48h、GPU利用率52%...</div></td>
+        <td>张伟</td><td>训练任务GPU利用率低于70%</td>
+        <td><span class="conclusion-badge reject">异常任务，审核拦截</span></td>
+        <td class="intercept-cell" title="实验任务运行时间超过3天 &middot; GPU利用率低于70%">实验任务运行时间超过3天 &middot; GPU...</td>
+        <td class="nowrap-cell">2026-05-11 14:30</td>
+        <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260509018', 'resnet50-imagenet-epoch300')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260509018', 'resnet50-imagenet-epoch300')">上升复核</button></div></td>
+      </tr>
+      <tr class="secondary-row" data-parent="t-20260509018"><td colspan="16"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><div style="margin-bottom:8px; padding:8px 12px; background:var(--warning-50); border:1px solid #fcd34d; border-radius:6px; font-size:12px; color:var(--warning-500);">该任务已上升审核，待管理员复核</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>张伟</td><td>运行中</td><td>训练任务GPU利用率低于70%</td><td><span style="color:#b91c1c;">已拦截</span></td><td>2026-05-11 14:30</td><td><button class="text-action-btn secondary" style="font-size:11px;" onclick="openAuditDetailDrawer('t-20260509018', 'resnet50-imagenet-epoch300', '2026-05-11-1430')">查看</button></td></tr></tbody></table></div></td></tr>
+
+      <!-- 任务3：待审核，排队中 -->
+      <tr data-task-id="t-20260510012" class="primary-row" data-gpu-cards="256" data-create-time="2026-05-10 09:00" data-start-time="" data-end-time="">
+        <td class="task-name-cell">
+          <div class="task-name-wrapper">
+            <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </span>
+            <button class="favorite-btn" data-favorite="true" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#d97706;padding:2px 4px;border-radius:4px;background:none;border:none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <span class="task-name-text" title="whisper-large-v3-asr" data-copy-name="whisper-large-v3-asr" style="font-weight:600;color:#1a2332;cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;border-radius:4px;">whisper-large-v3-asr</span>
+            <button class="copy-task-name-btn" data-copy-name="whisper-large-v3-asr" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;margin-left:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+          </div>
+          <div class="task-meta" style="font-size:12px;color:#718096;margin-top:4px;"><span style="color:#d97706;">待审核</span> &middot; t-20260510012</div>
+        </td>
+        <td class="nowrap-cell"><span class="status-text queued">排队中</span></td>
+        <td>刘洋</td><td>speech-asr</td>
+        <td class="nowrap-cell">256</td>
+        <td class="nowrap-cell">2026-05-10 09:00</td>
+        <td class="nowrap-cell">--</td><td class="nowrap-cell">--</td>
+        <td><div class="machine-text" title="无预检违规，建议确认排队时长和资源优先级">无预检违规，建议确认排队时长...</div></td>
+        <td>--</td><td>--</td>
+        <td><span class="conclusion-badge pending">审核时已停止</span></td>
+        <td class="intercept-cell">--</td>
+        <td class="nowrap-cell">--</td>
+        <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260510012', 'whisper-large-v3-asr')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260510012', 'whisper-large-v3-asr')">上升复核</button></div></td>
+      </tr>
+      <tr class="secondary-row" data-parent="t-20260510012"><td colspan="16"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">暂无历史审核记录</div></div></td></tr>
+
+      <!-- 任务4：已通过 -->
+      <tr data-task-id="t-20260508042" class="primary-row" data-gpu-cards="64" data-create-time="2026-05-08 11:30" data-start-time="2026-05-08 12:42" data-end-time="2026-05-09 12:42">
+        <td class="task-name-cell">
+          <div class="task-name-wrapper">
+            <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </span>
+            <button class="favorite-btn" data-favorite="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <span class="task-name-text" title="diffusion-sd-xl-lora" data-copy-name="diffusion-sd-xl-lora" style="font-weight:600;color:#1a2332;cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;border-radius:4px;">diffusion-sd-xl-lora</span>
+            <button class="copy-task-name-btn" data-copy-name="diffusion-sd-xl-lora" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;background:none;border:none;margin-left:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+          </div>
+          <div class="task-meta" style="font-size:12px;color:#718096;margin-top:4px;"><span style="color:#059669;">已审核</span> &middot; t-20260508042</div>
+        </td>
+        <td class="nowrap-cell"><span class="status-text completed">已完成</span></td>
+        <td>陈晨</td><td>cv-training</td>
+        <td class="nowrap-cell">64</td>
+        <td class="nowrap-cell">2026-05-08 11:30</td>
+        <td class="nowrap-cell">2026-05-08 12:42</td><td class="nowrap-cell">2026-05-09 12:42</td>
+        <td><div class="machine-text" title="任务运行24h符合预期，资源利用率良好">任务运行24h符合预期，资源利用率良...</div></td>
+        <td>王静</td><td>有效任务</td>
+        <td><span class="conclusion-badge pass">有效任务，审核通过</span></td>
+        <td class="intercept-cell">--</td>
+        <td class="nowrap-cell">2026-05-09 10:15</td>
+        <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260508042', 'diffusion-sd-xl-lora')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260508042', 'diffusion-sd-xl-lora')">上升复核</button></div></td>
+      </tr>
+      <tr class="secondary-row" data-parent="t-20260508042"><td colspan="16"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">通过记录：第一次审核直接通过</div></div></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Pagination -->
+<div class="pagination-bar">
+  <div class="pagination-info">
+    共 <strong id="totalCount">0</strong> 条，
+    第 <span id="currentInfo">1</span> / <span id="totalPages">1</span> 页
+  </div>
+  <div class="pagination-size">
+    <label style="font-size:13px;color:var(--text-secondary);margin-right:4px;">每页</label>
+    <select id="pageSize" onchange="changePageSize()">
+      <option value="10">10 条</option>
+      <option value="20" selected>20 条</option>
+      <option value="50">50 条</option>
+      <option value="100">100 条</option>
+    </select>
+  </div>
+  <div class="pagination-nav" id="paginationNav"></div>
+</div>
+
+<!-- Escalated Section -->
+<div id="escalatedSection" style="display:none;">
+  <div class="table-scroll-wrapper">
+    <table class="task-table">
+      <thead>
+        <tr>
+          <th style="width: var(--task-name-col-width);">任务名称</th>
+          <th>任务状态</th><th>创建人</th><th>工作空间</th>
+          <th>GPU卡数</th>
+          <th>原审核人</th>
+          <th>原审核结论</th>
+          <th>上升理由</th>
+          <th>上升时间</th>
+          <th style="width: var(--action-col-width);">任务操作</th>
+        </tr>
+      </thead>
+      <tbody id="escalatedTableBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Audit Drawer -->
+<div class="drawer-overlay" id="auditDrawer">
+  <div class="drawer audit-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div class="drawer-title">任务审核</div>
+        <div class="drawer-subtitle" id="drawerSubtitle">ID: -- · 创建人: --</div>
+      </div>
+      <button class="drawer-close" onclick="closeAuditDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="drawer-body">
+      <!-- 任务信息 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>任务信息</h3>
+        </div>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">任务名称</div>
+            <div class="info-value" id="drawerTaskName">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">任务ID</div>
+            <div class="info-value" id="drawerTaskId">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">任务创建人</div>
+            <div class="info-value" id="drawerTaskCreator">--</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">任务状态</div>
+            <div class="info-value"><span class="status-text" id="drawerTaskStatus">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自动化规则 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>自动化检查</h3>
+          <span class="section-hint">由管理员配置的脚本自动判定</span>
+        </div>
+        <div class="auto-check-list" id="autoCheckList">
+          <!-- 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- AI 建议 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>AI 审核建议</h3>
+        </div>
+        <div class="ai-suggestion">
+          <div class="ai-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+          </div>
+          <div class="ai-text" id="aiSuggestionText">
+            正在分析自动化检查结果...
+          </div>
+        </div>
+      </div>
+
+      <!-- 人工审核规则 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>人工审核规则</h3>
+          <span class="section-hint">按管理员配置填写</span>
+        </div>
+        <div class="manual-rule-group" id="manualRuleGroup">
+          <!-- 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 审核备注 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>审核备注</h3>
+          <span class="section-hint">可选</span>
+        </div>
+        <textarea class="textarea" id="drawerRemark" placeholder="填写审核备注（可选）..."></textarea>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="closeAuditDrawer()">取消</button>
+      <button class="btn btn-danger" id="forceInterceptBtn" onclick="openForceInterceptModal()" style="display:none;">强制拦截</button>
+      <button class="btn btn-primary" onclick="submitAudit()">提交审核</button>
+    </div>
+  </div>
+</div>
+
+<!-- Force Intercept Confirm Modal -->
+<div class="confirm-modal-overlay" id="forceInterceptModal">
+  <div class="confirm-modal">
+    <div class="confirm-icon-wrap">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    </div>
+    <h3>确认强制拦截？</h3>
+    <p>此操作将直接终止该任务并释放所占资源，拦截后将无法恢复。</p>
+    <div class="confirm-warn">
+      <strong>请注意：</strong><br>
+      1. 强制拦截前请确保已与任务创建人沟通<br>
+      2. 拦截后任务将立即终止，数据可能丢失<br>
+      3. 此操作将被记录并纳入审核质量评估
+    </div>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" onclick="closeForceInterceptModal()">取消</button>
+      <button class="btn btn-danger" onclick="confirmForceIntercept()">确认拦截</button>
+    </div>
+  </div>
+</div>
+
+<!-- Audit Detail Drawer -->
+<div class="drawer-overlay" id="auditDetailDrawer">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">审核详情</div>
+      <button class="drawer-close" onclick="closeAuditDetailDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="drawer-body">
+      <div class="form-group">
+        <label>任务信息</label>
+        <div style="padding:var(--space-3) var(--space-4); background:var(--bg-hover); border-radius:var(--radius-md); font-size:13px; color:var(--text-secondary);">
+          <div><strong id="detailTaskName">--</strong></div>
+          <div style="margin-top:var(--space-1); color:var(--text-tertiary);">ID: <span id="detailTaskId">--</span></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>审核记录</label>
+        <div id="auditRecordsContainer">
+          <!-- Audit records will be populated dynamically -->
+        </div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="closeAuditDetailDrawer()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Escalation Modal -->
+<div class="modal-overlay" id="escalateModal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <div class="modal-title">上升审核</div>
+      <button class="modal-close" onclick="closeEscalateModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>任务信息</label>
+        <div style="padding:var(--space-3) var(--space-4); background:var(--bg-hover); border-radius:var(--radius-md); font-size:13px; color:var(--text-secondary);">
+          <div><strong id="escalateTaskName">--</strong></div>
+          <div style="margin-top:var(--space-1); color:var(--text-tertiary);">ID: <span id="escalateTaskId">--</span></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>分派理由 <span style="color:var(--danger-500);">*</span></label>
+        <textarea id="escalateReason" placeholder="请填写上升审核的分派理由，例如：任务创建人对拦截结论有异议，需管理员复核..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeEscalateModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitEscalation()">确认上升</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Audit Drawer -->
+<div class="drawer-overlay" id="adminAuditDrawer">
+  <div class="drawer audit-drawer" style="width:640px;">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div class="drawer-title">管理员二次审核</div>
+        <div class="drawer-subtitle" id="adminDrawerSubtitle">ID: -- · 创建人: --</div>
+      </div>
+      <button class="drawer-close" onclick="closeAdminAuditDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="drawer-body" id="adminDrawerBody">
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="closeAdminAuditDrawer()">取消</button>
+      <button class="btn btn-danger" id="adminForceInterceptBtn" onclick="openForceInterceptModal()" style="display:none;">强制拦截</button>
+      <button class="btn btn-primary" onclick="submitAdminAudit()">提交审核</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Copy Task Name Button =====
+  document.querySelectorAll('.copy-task-name-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const name = btn.getAttribute('data-copy-name');
+      if (name) {
+        navigator.clipboard.writeText(name).then(() => {
+          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          setTimeout(() => {
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+          }, 1000);
+        });
+      }
+    });
+  });
+
+  // ===== Task Name Click to Copy =====
+  document.querySelectorAll('.task-name-text').forEach(nameEl => {
+    nameEl.addEventListener('click', (e) => {
+      const name = nameEl.getAttribute('data-copy-name');
+      if (name) {
+        navigator.clipboard.writeText(name).then(() => {
+          const originalTitle = nameEl.title;
+          nameEl.title = '已复制!';
+          nameEl.style.color = 'var(--success-500)';
+          setTimeout(() => {
+            nameEl.title = originalTitle;
+            nameEl.style.color = '';
+          }, 600);
+        });
+      }
+    });
+  });
+
+  // ===== Favorite Button =====
+  document.querySelectorAll('.favorite-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isFavorite = btn.getAttribute('data-favorite') === 'true';
+      const newState = !isFavorite;
+      btn.setAttribute('data-favorite', newState);
+
+      if (newState) {
+        btn.classList.add('favorited');
+      } else {
+        btn.classList.remove('favorited');
+      }
+    });
+  });
+
+  // Initialize favorited state
+  document.querySelectorAll('.favorite-btn[data-favorite="true"]').forEach(btn => {
+    btn.classList.add('favorited');
+  });
+
+  // ===== Expand/Collapse Secondary Row =====
+  function initExpand() {
+    document.querySelectorAll('.primary-row').forEach(row => {
+      const expandBtn = row.querySelector('.expand-btn');
+      if (!expandBtn) return;
+      const taskId = row.getAttribute('data-task-id');
+      const secondary = document.querySelector(`.secondary-row[data-parent="${taskId}"]`);
+      if (!secondary) return;
+
+      secondary.style.display = 'none';
+      expandBtn.setAttribute('data-expand', 'false');
+      const icon = expandBtn.querySelector('svg');
+      if (icon) icon.innerHTML = '<polyline points="9 18 15 12 9 6"></polyline>';
+
+      expandBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isExpanded = expandBtn.getAttribute('data-expand') === 'true';
+        if (isExpanded) {
+          secondary.style.display = 'none';
+          secondary.setAttribute('data-expanded', 'false');
+          expandBtn.setAttribute('data-expand', 'false');
+          const icon = expandBtn.querySelector('svg');
+          if (icon) icon.innerHTML = '<polyline points="9 18 15 12 9 6"></polyline>';
+        } else {
+          secondary.style.display = 'table-row';
+          secondary.setAttribute('data-expanded', 'true');
+          expandBtn.setAttribute('data-expand', 'true');
+          const icon = expandBtn.querySelector('svg');
+          if (icon) icon.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+        }
+      });
+    });
+  }
+
+  // ===== Date Range Picker =====
+  function toggleRangePanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isOpen = panel.classList.contains('open');
+    document.querySelectorAll('.range-picker-panel.open').forEach(p => p.classList.remove('open'));
+    if (!isOpen) panel.classList.add('open');
+  }
+
+  function setPreset(prefix, value) {
+    document.getElementById(prefix + 'Label').textContent = value;
+    document.getElementById(prefix + 'Panel').classList.remove('open');
+    const panel = document.getElementById(prefix + 'Panel');
+    panel.querySelectorAll('.range-presets button').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent === value);
+    });
+  }
+
+  function confirmCustomRange(prefix) {
+    const start = document.getElementById(prefix + 'Start').value;
+    const end = document.getElementById(prefix + 'End').value;
+    if (!start || !end) return;
+    document.getElementById(prefix + 'Label').textContent = start.replace('T', ' ') + ' ~ ' + end.replace('T', ' ');
+    document.getElementById(prefix + 'Panel').classList.remove('open');
+    const panel = document.getElementById(prefix + 'Panel');
+    panel.querySelectorAll('.range-presets button').forEach(btn => btn.classList.remove('active'));
+  }
+
+  // ===== GPU Range Panel =====
+  function toggleGPUPanel() {
+    const panel = document.getElementById('gpuPanel');
+    if (!panel) return;
+    const isOpen = panel.classList.contains('open');
+    document.querySelectorAll('.range-picker-panel.open').forEach(p => p.classList.remove('open'));
+    if (!isOpen) panel.classList.add('open');
+  }
+
+  function setGPUPreset(label, operator, min, max) {
+    document.getElementById('gpuLabel').textContent = label;
+    document.getElementById('gpuPanel').classList.remove('open');
+
+    // Reset custom inputs
+    document.getElementById('gpuMinInput').value = '';
+    document.getElementById('gpuMaxInput').value = '';
+
+    // Update filter state
+    if (operator) {
+      filterState.gpuOperator = operator;
+      if (operator === 'custom') {
+        filterState.gpuMin = min;
+        filterState.gpuMax = max;
+        filterState.gpuValue = null;
+      } else {
+        filterState.gpuValue = min;
+        filterState.gpuMin = null;
+        filterState.gpuMax = null;
+      }
+    } else {
+      // Clear all filters
+      filterState.gpuOperator = '';
+      filterState.gpuValue = null;
+      filterState.gpuMin = null;
+      filterState.gpuMax = null;
+    }
+
+    applySortAndFilter();
+  }
+
+  function setGPUCustom() {
+    const min = document.getElementById('gpuMinInput').value.trim();
+    const max = document.getElementById('gpuMaxInput').value.trim();
+
+    if (!min && !max) {
+      filterState.gpuOperator = '';
+      filterState.gpuMin = null;
+      filterState.gpuMax = null;
+      document.getElementById('gpuLabel').textContent = '全部';
+    } else {
+      filterState.gpuOperator = 'custom';
+      filterState.gpuMin = min ? parseInt(min) : null;
+      filterState.gpuMax = max ? parseInt(max) : null;
+
+      const minText = min ? min : '最小';
+      const maxText = max ? max : '最大';
+      if (min && max) {
+        document.getElementById('gpuLabel').textContent = `${min}-${max}`;
+      } else if (min) {
+        document.getElementById('gpuLabel').textContent = `≥${min}`;
+      } else {
+        document.getElementById('gpuLabel').textContent = `≤${max}`;
+      }
+    }
+
+    applySortAndFilter();
+  }
+
+  // Close range panel on outside click
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.range-picker')) {
+      document.querySelectorAll('.range-picker-panel.open').forEach(p => p.classList.remove('open'));
+    }
+  });
+
+  // ===== Pagination =====
+  let paginationState = {
+    currentPage: 1,
+    pageSize: 20,
+    totalItems: 0
+  };
+
+  function initPagination() {
+    const allPrimaryRows = document.querySelectorAll('#taskTableBody .primary-row');
+    paginationState.totalItems = allPrimaryRows.length;
+
+    const totalEl = document.getElementById('totalCount');
+    if (totalEl) totalEl.textContent = paginationState.totalItems;
+
+    const sizeSelect = document.getElementById('pageSize');
+    if (sizeSelect) sizeSelect.value = paginationState.pageSize;
+
+    renderTablePage();
+  }
+
+  function renderTablePage() {
+    const allPrimaryRows = document.querySelectorAll('#taskTableBody .primary-row');
+    const start = (paginationState.currentPage - 1) * paginationState.pageSize;
+    const end = start + paginationState.pageSize;
+
+    allPrimaryRows.forEach((row, index) => {
+      const isVisible = index >= start && index < end;
+      row.style.display = isVisible ? 'table-row' : 'none';
+
+      const taskId = row.getAttribute('data-task-id');
+      const secondaryRow = document.querySelector(`.secondary-row[data-parent="${taskId}"]`);
+      if (secondaryRow) {
+        if (!isVisible) {
+          secondaryRow.style.display = 'none';
+        } else {
+          const isExpanded = secondaryRow.getAttribute('data-expanded') === 'true';
+          secondaryRow.style.display = isExpanded ? 'table-row' : 'none';
+        }
+      }
+    });
+
+    updatePaginationInfo();
+    renderPaginationNav();
+  }
+
+  function updatePaginationInfo() {
+    const totalPages = Math.ceil(paginationState.totalItems / paginationState.pageSize) || 1;
+    const currentInfoEl = document.getElementById('currentInfo');
+    const totalPagesEl = document.getElementById('totalPages');
+    if (currentInfoEl) currentInfoEl.textContent = paginationState.currentPage;
+    if (totalPagesEl) totalPagesEl.textContent = totalPages;
+  }
+
+  function renderPaginationNav() {
+    const nav = document.getElementById('paginationNav');
+    if (!nav) return;
+    const totalPages = Math.ceil(paginationState.totalItems / paginationState.pageSize) || 1;
+    let html = '';
+
+    // Previous page button
+    html += `<button onclick="goToPage(${paginationState.currentPage - 1})" ${paginationState.currentPage === 1 ? 'disabled' : ''}>上一页</button>`;
+
+    // Page number buttons with smart display
+    const showEllipsisStart = paginationState.currentPage > 3;
+    const showEllipsisEnd = paginationState.currentPage < totalPages - 2;
+
+    if (totalPages <= 7) {
+      // Show all pages if total is small
+      for (let i = 1; i <= totalPages; i++) {
+        html += `<button class="${i === paginationState.currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+    } else {
+      // Always show first page
+      html += `<button class="${1 === paginationState.currentPage ? 'active' : ''}" onclick="goToPage(1)">1</button>`;
+
+      if (showEllipsisStart) {
+        html += `<button disabled>...</button>`;
+      }
+
+      // Show current page and neighbors
+      const startPage = Math.max(2, paginationState.currentPage - 1);
+      const endPage = Math.min(totalPages - 1, paginationState.currentPage + 1);
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button class="${i === paginationState.currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+
+      if (showEllipsisEnd) {
+        html += `<button disabled>...</button>`;
+      }
+
+      // Always show last page
+      html += `<button class="${totalPages === paginationState.currentPage ? 'active' : ''}" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+    }
+
+    // Next page button
+    html += `<button onclick="goToPage(${paginationState.currentPage + 1})" ${paginationState.currentPage === totalPages ? 'disabled' : ''}>下一页</button>`;
+
+    nav.innerHTML = html;
+  }
+
+  function goToPage(page) {
+    const totalPages = Math.ceil(paginationState.totalItems / paginationState.pageSize) || 1;
+    if (page < 1 || page > totalPages) return;
+    paginationState.currentPage = page;
+    renderTablePage();
+  }
+
+  function changePageSize() {
+    const sizeSelect = document.getElementById('pageSize');
+    if (!sizeSelect) return;
+    const newSize = parseInt(sizeSelect.value);
+    if (newSize === paginationState.pageSize) return;
+    paginationState.pageSize = newSize;
+    paginationState.currentPage = 1;
+    renderTablePage();
+  }
+
+  // ===== Audit Rule Config (from admin settings) =====
+  const auditRuleConfig = {
+    autoRules: [
+      { id: 'name_check', name: '任务名称符合命名规范', description: '检查任务名称是否包含版本号和模型类型标识' },
+      { id: 'resource_match', name: '资源申请量与实际需求匹配', description: '对比历史同类任务的资源使用量评估' },
+      { id: 'runtime_check', name: '运行时长在合理范围内', description: '检查运行时长是否超过同类任务均值±2σ' },
+      { id: 'duplicate_check', name: '未检测到重复提交', description: '检查7天内是否有相同参数的任务在运行' },
+      { id: 'quota_check', name: '工作空间配额未超限', description: '检查工作空间GPU配额使用率是否<90%' },
+      { id: 'gpu_util', name: 'GPU利用率趋势正常', description: '检查GPU平均利用率是否≥70%' }
+    ],
+    manualRules: [
+      {
+        id: 'qualification',
+        label: '问题分类',
+        type: 'single',
+        required: true,
+        options: [
+          { value: 'restart', label: '重启次数大于3次', remark: '任务异常重启频繁，可能存在环境问题' },
+          { value: 'duplicate', label: '存在重复任务', remark: '检测到相似参数任务在运行' },
+          { value: 'hung', label: '任务hung住', remark: '任务无响应超过1小时' },
+          { value: 'valid', label: '有效任务', remark: '任务运行正常，无异常指标' },
+          { value: 'gpu_low', label: '训练任务GPU利用率低于70%', remark: '资源使用效率偏低，建议优化' }
+        ]
+      },
+      {
+        id: 'conclusion',
+        label: '审核结论',
+        type: 'single',
+        required: true,
+        options: [
+          { value: 'pass', label: '有效任务，审核通过', remark: '任务符合规范，允许继续运行' },
+          { value: 'intercept', label: '异常任务，审核拦截', remark: '任务存在问题，建议终止并优化后重新提交', trigger: true }
+        ],
+        cascade: {
+          trigger: 'intercept',
+          fields: [
+            {
+              id: 'intercept_items',
+              label: '拦截项',
+              type: 'multiple',
+              required: true,
+              options: [
+                { value: 'exp_3', label: '同一任务的大于256卡的对比实验不超过3组' },
+                { value: 'no_dup_pool', label: '同一任务不得向多个资源池重复提交' },
+                { value: 'version_1', label: '预加载权重、数据、代码均不变的情况下只允许1组发版任务' },
+                { value: 'queue_10d', label: '排队时长超过10天' },
+                { value: 'runtime_3d', label: '实验任务运行时间超过3天，发版任务运行超过6天' },
+                { value: 'gpu_70', label: 'GPU利用率低于70%的训练任务' },
+                { value: 'restart_3', label: '重启超过3次' },
+                { value: 'loss_nan', label: '运行超过约80000步后loss震荡（激增、不下降、loss为NAN）' },
+                { value: 'fail_3', label: '历史任务连续失败超过3次' }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  };
+
+  const taskMetaData = {
+    't-20260510001': { creator: '李明', status: '运行中', statusClass: 'running', gpuCards: 128, workspace: 'cv-training' },
+    't-20260509018': { creator: '赵强', status: '已完成', statusClass: 'completed', gpuCards: 512, workspace: 'cv-training' },
+    't-20260510012': { creator: '刘洋', status: '排队中', statusClass: 'queued', gpuCards: 256, workspace: 'speech-asr' },
+    't-20260508042': { creator: '陈晨', status: '已完成', statusClass: 'completed', gpuCards: 64, workspace: 'cv-training' }
+  };
+
+  const autoCheckResults = {
+    't-20260510001': [
+      { id: 'name_check', pass: true, detail: '名称包含模型类型(yolov8)和版本(v3)' },
+      { id: 'resource_match', pass: true, detail: '128卡申请量与同类训练任务均值(110卡)接近' },
+      { id: 'runtime_check', pass: null, detail: '任务运行中，时长待观察' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到7天内重复提交' },
+      { id: 'quota_check', pass: null, detail: '当前配额使用率78%，待持续监控' },
+      { id: 'gpu_util', pass: null, detail: '当前利用率82%，趋势正常' }
+    ],
+    't-20260509018': [
+      { id: 'name_check', pass: true, detail: '名称规范，包含模型和训练目标' },
+      { id: 'resource_match', pass: false, detail: '512卡申请量远超同类均值(200卡)，利用率仅52%' },
+      { id: 'runtime_check', pass: false, detail: '运行时长54小时，超过实验任务3天阈值' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率65%，未超限' },
+      { id: 'gpu_util', pass: false, detail: '平均GPU利用率52%，低于70%标准' }
+    ],
+    't-20260510012': [
+      { id: 'name_check', pass: true, detail: '名称包含模型版本信息' },
+      { id: 'resource_match', pass: true, detail: '256卡与语音识别大模型训练需求匹配' },
+      { id: 'runtime_check', pass: null, detail: '任务排队中，尚未开始运行' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率42%，未超限' },
+      { id: 'gpu_util', pass: null, detail: '任务排队中，利用率待观察' }
+    ],
+    't-20260508042': [
+      { id: 'name_check', pass: true, detail: '名称规范' },
+      { id: 'resource_match', pass: true, detail: '64卡与LoRA微调任务需求匹配' },
+      { id: 'runtime_check', pass: true, detail: '运行24小时，在合理范围内' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率35%，未超限' },
+      { id: 'gpu_util', pass: true, detail: '平均GPU利用率89%，资源使用良好' }
+    ]
+  };
+
+  function getAISuggestion(taskId) {
+    const results = autoCheckResults[taskId] || [];
+    const fails = results.filter(r => r.pass === false);
+    const pendings = results.filter(r => r.pass === null);
+    if (fails.length === 0) {
+      if (pendings.length > 0) {
+        return '自动化检查<b>无明确违规项</b>，但有 ' + pendings.length + ' 项指标仍在观察中。建议关注运行时长和GPU利用率趋势，确认资源使用是否合理。';
+      }
+      return '自动化检查<b>全部通过</b>，任务运行指标正常。建议快速确认人工审核项后给予通过。';
+    }
+    const failNames = fails.map(f => auditRuleConfig.autoRules.find(r => r.id === f.id)?.name || f.id);
+    return '检测到 <b>' + fails.length + ' 项自动化检查未通过</b>：' + failNames.join('、') + '。建议逐项核实，重点关注资源匹配度和运行时长是否超限。';
+  }
+
+  let currentAuditTaskId = null;
+  let currentAuditSelections = {};
+
+  // ===== Audit Drawer =====
+  function openAuditDrawer(taskId, taskName) {
+    currentAuditTaskId = taskId;
+    currentAuditSelections = {};
+    const meta = taskMetaData[taskId] || { creator: '--', status: '--', statusClass: '' };
+
+    document.getElementById('drawerTaskName').textContent = taskName;
+    document.getElementById('drawerTaskId').textContent = taskId;
+    document.getElementById('drawerTaskCreator').textContent = meta.creator;
+    document.getElementById('drawerSubtitle').textContent = 'ID: ' + taskId + ' · 创建人: ' + meta.creator;
+
+    const statusEl = document.getElementById('drawerTaskStatus');
+    statusEl.textContent = meta.status;
+    statusEl.className = 'status-text ' + meta.statusClass;
+
+    renderAutoChecks(taskId);
+    document.getElementById('aiSuggestionText').innerHTML = getAISuggestion(taskId);
+    renderManualRules();
+    document.getElementById('drawerRemark').value = '';
+    document.getElementById('forceInterceptBtn').style.display = 'none';
+
+    document.getElementById('auditDrawer').classList.add('open');
+  }
+
+  function renderAutoChecks(taskId) {
+    const results = autoCheckResults[taskId] || [];
+    const container = document.getElementById('autoCheckList');
+    container.innerHTML = results.map(result => {
+      const rule = auditRuleConfig.autoRules.find(r => r.id === result.id) || { name: result.id, description: '' };
+      const isPass = result.pass === true;
+      const isFail = result.pass === false;
+      const passClass = isPass ? 'is-pass' : (isFail ? 'is-fail' : '');
+      const badgeText = isPass ? '通过' : (isFail ? '不通过' : '观察中');
+      const iconSvg = isPass
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+        : (isFail
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>');
+
+      return '<div class="auto-check-item ' + passClass + '">' +
+        '<div class="check-icon">' + iconSvg + '</div>' +
+        '<div class="check-body">' +
+          '<div class="check-name">' + rule.name + '</div>' +
+          '<div class="check-detail">' + (result.detail || rule.description) + '</div>' +
+        '</div>' +
+        '<div class="check-badge">' + badgeText + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderManualRules() {
+    const container = document.getElementById('manualRuleGroup');
+    container.innerHTML = '';
+    auditRuleConfig.manualRules.forEach(rule => {
+      const block = document.createElement('div');
+      block.className = 'manual-rule-block';
+      block.dataset.ruleId = rule.id;
+
+      const label = document.createElement('div');
+      label.className = 'manual-rule-label';
+      label.innerHTML = rule.label + (rule.required ? '<span class="required-mark">*</span>' : '') +
+        '<span class="type-tag">' + (rule.type === 'single' ? '单选' : '多选') + '</span>';
+      block.appendChild(label);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'manual-rule-options';
+
+      rule.options.forEach(opt => {
+        const optionEl = document.createElement('label');
+        optionEl.className = 'manual-rule-option';
+        optionEl.dataset.value = opt.value;
+
+        const inputType = rule.type === 'single' ? 'radio' : 'checkbox';
+        const inputName = rule.type === 'single' ? 'manual_' + rule.id : '';
+        optionEl.innerHTML =
+          '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
+          '<div class="opt-text">' +
+            '<div class="opt-label">' + opt.label + '</div>' +
+            (opt.remark ? '<div class="opt-remark">' + opt.remark + '</div>' : '') +
+          '</div>' +
+          (opt.trigger ? '<span class="opt-cascade-tag">触发拦截</span>' : '');
+
+        optionEl.addEventListener('click', function(e) {
+          if (e.target.tagName === 'INPUT') {
+            setTimeout(() => handleManualRuleChange(rule, block), 0);
+          }
+        });
+
+        optionsWrap.appendChild(optionEl);
+      });
+
+      block.appendChild(optionsWrap);
+      container.appendChild(block);
+
+      if (rule.cascade) {
+        const cascadeContainer = document.createElement('div');
+        cascadeContainer.className = 'cascade-container';
+        cascadeContainer.style.display = 'none';
+        block.appendChild(cascadeContainer);
+      }
+    });
+  }
+
+  function handleManualRuleChange(rule, block) {
+    const inputs = block.querySelectorAll('input');
+    const selectedValues = Array.from(inputs).filter(i => i.checked).map(i => i.value);
+    currentAuditSelections[rule.id] = selectedValues;
+
+    block.querySelectorAll('.manual-rule-option').forEach(opt => {
+      const input = opt.querySelector('input');
+      opt.classList.toggle('is-checked', input.checked);
+    });
+
+    if (rule.cascade && rule.cascade.trigger) {
+      const isTriggered = selectedValues.includes(rule.cascade.trigger);
+      const cascadeContainer = block.querySelector('.cascade-container');
+      const forceBtnId = document.getElementById('adminAuditDrawer').classList.contains('open') ? 'adminForceInterceptBtn' : 'forceInterceptBtn';
+
+      if (isTriggered) {
+        cascadeContainer.style.display = 'block';
+        renderCascadeFields(rule.cascade.fields, cascadeContainer);
+        document.getElementById(forceBtnId).style.display = 'inline-flex';
+      } else {
+        cascadeContainer.style.display = 'none';
+        cascadeContainer.innerHTML = '';
+        const conclusionSelected = currentAuditSelections['conclusion'] || [];
+        const hasIntercept = conclusionSelected.includes('intercept');
+        document.getElementById(forceBtnId).style.display = hasIntercept ? 'inline-flex' : 'none';
+      }
+    }
+  }
+
+  function renderCascadeFields(fields, container) {
+    container.innerHTML = '';
+    fields.forEach(field => {
+      const childBlock = document.createElement('div');
+      childBlock.className = 'cascade-child';
+      childBlock.dataset.ruleId = field.id;
+
+      const label = document.createElement('div');
+      label.className = 'manual-rule-label';
+      label.innerHTML = field.label + (field.required ? '<span class="required-mark">*</span>' : '') +
+        '<span class="type-tag">' + (field.type === 'single' ? '单选' : '多选') + '</span>';
+      childBlock.appendChild(label);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'manual-rule-options';
+
+      field.options.forEach(opt => {
+        const optionEl = document.createElement('label');
+        optionEl.className = 'manual-rule-option';
+        optionEl.dataset.value = opt.value;
+
+        const inputType = field.type === 'single' ? 'radio' : 'checkbox';
+        const inputName = field.type === 'single' ? 'cascade_' + field.id : '';
+        optionEl.innerHTML =
+          '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
+          '<div class="opt-text">' +
+            '<div class="opt-label">' + opt.label + '</div>' +
+            (opt.remark ? '<div class="opt-remark">' + opt.remark + '</div>' : '') +
+          '</div>';
+
+        optionEl.addEventListener('click', function(e) {
+          if (e.target.tagName === 'INPUT') {
+            setTimeout(() => {
+              const inputs = childBlock.querySelectorAll('input');
+              const selected = Array.from(inputs).filter(i => i.checked).map(i => i.value);
+              currentAuditSelections[field.id] = selected;
+
+              childBlock.querySelectorAll('.manual-rule-option').forEach(o => {
+                const inp = o.querySelector('input');
+                o.classList.toggle('is-checked', inp.checked);
+              });
+            }, 0);
+          }
+        });
+
+        optionsWrap.appendChild(optionEl);
+      });
+
+      childBlock.appendChild(optionsWrap);
+      container.appendChild(childBlock);
+    });
+  }
+
+  function closeAuditDrawer() {
+    document.getElementById('auditDrawer').classList.remove('open');
+    currentAuditTaskId = null;
+    currentAuditSelections = {};
+    document.getElementById('forceInterceptBtn').style.display = 'none';
+  }
+
+  // ===== Force Intercept Modal =====
+  function openForceInterceptModal() {
+    document.getElementById('forceInterceptModal').classList.add('open');
+  }
+
+  function closeForceInterceptModal() {
+    document.getElementById('forceInterceptModal').classList.remove('open');
+  }
+
+  function confirmForceIntercept() {
+    currentAuditSelections.forceIntercept = true;
+    closeForceInterceptModal();
+    submitAudit();
+  }
+
+  document.getElementById('forceInterceptModal').addEventListener('click', function(e) {
+    if (e.target === this) closeForceInterceptModal();
+  });
+
+  function submitAudit() {
+    for (const rule of auditRuleConfig.manualRules) {
+      const selected = currentAuditSelections[rule.id] || [];
+      if (rule.required && selected.length === 0) {
+        alert('请选择「' + rule.label + '」');
+        return;
+      }
+      if (rule.cascade && selected.includes(rule.cascade.trigger)) {
+        for (const field of rule.cascade.fields) {
+          const cascadeSelected = currentAuditSelections[field.id] || [];
+          if (field.required && cascadeSelected.length === 0) {
+            alert('请选择「' + field.label + '」');
+            return;
+          }
+        }
+      }
+    }
+
+    const isIntercept = (currentAuditSelections['conclusion'] || []).includes('intercept');
+    const isForceIntercept = currentAuditSelections.forceIntercept === true;
+
+    if (isIntercept && !isForceIntercept) {
+      alert('审核已提交：异常任务，审核拦截');
+    } else if (isForceIntercept) {
+      alert('审核已提交：强制拦截已生效，任务将被终止');
+    } else {
+      alert('审核已提交：有效任务，审核通过');
+    }
+    closeAuditDrawer();
+  }
+
+  // Close drawer on overlay click
+  document.getElementById('auditDrawer').addEventListener('click', function(e) {
+    if (e.target === this) closeAuditDrawer();
+  });
+
+  // Escape to close drawer and modal
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeAuditDrawer();
+      closeAuditDetailDrawer();
+      closeForceInterceptModal();
+    }
+  });
+
+  // ===== Filter Checkbox Handlers =====
+  document.getElementById('filterMine').addEventListener('change', function(e) {
+    filterState.filterMine = e.target.checked;
+    applySortAndFilter();
+  });
+
+  document.getElementById('filterFavorite').addEventListener('change', function(e) {
+    filterState.filterFavorite = e.target.checked;
+    applySortAndFilter();
+  });
+
+  // ===== Multi-select Dropdown Toggle =====
+  function toggleMultiSelect(trigger) {
+    const dropdown = trigger.nextElementSibling;
+    const isOpen = dropdown.classList.contains('open');
+    document.querySelectorAll('.multi-select-dropdown.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) dropdown.classList.add('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.multi-select-wrap')) {
+      document.querySelectorAll('.multi-select-dropdown.open').forEach(d => d.classList.remove('open'));
+    }
+  });
+
+  // ===== Task Data for Sorting and Filtering =====
+
+  // Sorting state
+  let sortState = {
+    field: '',
+    order: ''  // 'asc' or 'desc'
+  };
+
+  // Filtering state
+  let filterState = {
+    gpuOperator: '',
+    gpuValue: null,
+    gpuMin: null,
+    gpuMax: null,
+    filterMine: true,
+    filterFavorite: false
+  };
+
+  function toggleSort(field) {
+    // Update sort icon classes
+    document.querySelectorAll('.sortable-th').forEach(th => th.classList.remove('is-asc', 'is-desc'));
+
+    if (sortState.field === field) {
+      // Toggle between asc and desc
+      if (sortState.order === 'asc') {
+        sortState.order = 'desc';
+      } else {
+        sortState.order = 'asc';
+      }
+    } else {
+      sortState.field = field;
+      sortState.order = 'asc';
+    }
+
+    const th = document.getElementById(`th_${field}`);
+    if (th) {
+      th.classList.add(sortState.order === 'asc' ? 'is-asc' : 'is-desc');
+    }
+
+    applySortAndFilter();
+  }
+
+  function applySortAndFilter() {
+    let rows = Array.from(document.querySelectorAll('#taskTableBody .primary-row'));
+
+    // Apply filters
+    if (filterState.gpuOperator) {
+      rows = rows.filter(row => {
+        const gpuCards = parseInt(row.getAttribute('data-gpu-cards')) || 0;
+
+        if (filterState.gpuOperator === 'custom') {
+          // Range filter
+          const min = filterState.gpuMin !== null ? filterState.gpuMin : 0;
+          const max = filterState.gpuMax !== null ? filterState.gpuMax : Infinity;
+          return gpuCards >= min && gpuCards <= max;
+        } else if (filterState.gpuOperator === '=') {
+          return gpuCards === filterState.gpuValue;
+        } else if (filterState.gpuOperator === '>') {
+          return gpuCards > filterState.gpuValue;
+        } else if (filterState.gpuOperator === '<') {
+          return gpuCards < filterState.gpuValue;
+        } else if (filterState.gpuOperator === '>=') {
+          return gpuCards >= filterState.gpuValue;
+        } else if (filterState.gpuOperator === '<=') {
+          return gpuCards <= filterState.gpuValue;
+        }
+        return true;
+      });
+    }
+
+    // Apply favorite filter
+    if (filterState.filterFavorite) {
+      rows = rows.filter(row => {
+        const favoriteBtn = row.querySelector('.favorite-btn');
+        return favoriteBtn && favoriteBtn.getAttribute('data-favorite') === 'true';
+      });
+    }
+
+    // Apply sorting
+    if (sortState.field) {
+      rows.sort((a, b) => {
+        let valA, valB;
+
+        if (sortState.field === 'gpuCards') {
+          valA = parseInt(a.getAttribute('data-gpu-cards')) || 0;
+          valB = parseInt(b.getAttribute('data-gpu-cards')) || 0;
+          return sortState.order === 'asc' ? valA - valB : valB - valA;
+        } else {
+          const dataAttr = sortState.field === 'createTime' ? 'data-create-time' :
+                          sortState.field === 'startTime' ? 'data-start-time' :
+                          'data-end-time';
+          valA = a.getAttribute(dataAttr) || '';
+          valB = b.getAttribute(dataAttr) || '';
+          const comparison = valA.localeCompare(valB);
+          return sortState.order === 'asc' ? comparison : -comparison;
+        }
+      });
+    }
+
+    // Reorder rows in DOM
+    const allRows = Array.from(document.querySelectorAll('#taskTableBody .primary-row'));
+    allRows.forEach(row => {
+      const isVisible = rows.includes(row);
+      row.style.display = isVisible ? 'table-row' : 'none';
+
+      // Also hide corresponding secondary row
+      const taskId = row.getAttribute('data-task-id');
+      const secondary = document.querySelector(`.secondary-row[data-parent="${taskId}"]`);
+      if (secondary) {
+        secondary.style.display = 'none';
+      }
+    });
+
+    // Move visible rows to correct order
+    const tbody = document.querySelector('#taskTableBody');
+    rows.forEach(row => {
+      tbody.appendChild(row);
+      const taskId = row.getAttribute('data-task-id');
+      const secondary = document.querySelector(`.secondary-row[data-parent="${taskId}"]`);
+      if (secondary) {
+        tbody.appendChild(secondary);
+      }
+    });
+
+    // Show secondary rows for visible rows
+    rows.forEach(row => {
+      const taskId = row.getAttribute('data-task-id');
+      const secondary = document.querySelector(`.secondary-row[data-parent="${taskId}"]`);
+      if (secondary) {
+        const isExpanded = secondary.getAttribute('data-expanded') === 'true';
+        secondary.style.display = isExpanded ? 'table-row' : 'none';
+      }
+    });
+
+    // Update pagination after filtering/sorting
+    paginationState.totalItems = rows.length;
+    document.getElementById('totalCount').textContent = paginationState.totalItems;
+    paginationState.currentPage = 1;
+    renderTablePage();
+  }
+
+
+  // ===== Audit Detail Drawer =====
+  // Sample audit data with forceIntercept flag
+  const auditData = {
+    't-20260509018': {
+      taskName: 'resnet50-imagenet-epoch300',
+      audits: [
+        {
+          id: '2026-05-11-1430',
+          auditor: '张伟',
+          auditorId: 'u-001',
+          status: '运行中',
+          qualification: '训练任务GPU利用率低于70%',
+          conclusion: '异常任务，审核拦截',
+          auditTime: '2026-05-11 14:30',
+          forceIntercept: true,
+          interceptReason: '运行时长超过48小时（实际3天14小时），且GPU利用率仅为52%，远低于70%标准，建议优化算法或减少资源配额后重新提交',
+          remark: '任务属于预训练类实验，但资源使用效率偏低。已沟通创建人，用户表示可接受拦截并优化后再试。',
+          checkItems: [
+            { name: '任务名称符合命名规范', status: 'pass' },
+            { name: '资源申请量与实际需求匹配', status: 'fail' },
+            { name: '运行时长在合理范围内', status: 'fail' },
+            { name: '未检测到重复提交', status: 'pass' },
+            { name: '工作空间配额未超限', status: 'pass' },
+            { name: 'GPU利用率趋势正常', status: 'fail' }
+          ],
+          interceptItems: [
+            '实验任务运行时间超过3天，发版任务运行超过6天',
+            'GPU利用率低于70%的训练任务'
+          ]
+        }
+      ]
+    },
+    't-20260508042': {
+      taskName: 'diffusion-sd-xl-lora',
+      audits: [
+        {
+          id: '2026-05-09-1015',
+          auditor: '王静',
+          auditorId: 'u-002',
+          status: '运行中',
+          qualification: '有效任务',
+          conclusion: '有效任务，审核通过',
+          auditTime: '2026-05-09 10:15',
+          forceIntercept: false,
+          interceptReason: '',
+          remark: 'LoRA微调任务，资源使用合理（64卡），预计运行24小时，符合预期。',
+          checkItems: [
+            { name: '任务名称符合命名规范', status: 'pass' },
+            { name: '资源申请量与实际需求匹配', status: 'pass' },
+            { name: '运行时长在合理范围内', status: 'pass' },
+            { name: '未检测到重复提交', status: 'pass' },
+            { name: '工作空间配额未超限', status: 'pass' },
+            { name: 'GPU利用率趋势正常', status: 'pass' }
+          ],
+          interceptItems: []
+        }
+      ]
+    },
+    't-20260510001': {
+      taskName: 'yolov8-large-train-v3',
+      audits: [
+        {
+          id: 'initial',
+          auditor: '--',
+          auditorId: '',
+          status: '运行中',
+          qualification: '--',
+          conclusion: '未审核',
+          auditTime: '--',
+          forceIntercept: false,
+          interceptReason: '',
+          remark: '首次提交，待审核',
+          checkItems: [
+            { name: '任务名称符合命名规范', status: 'pass' },
+            { name: '资源申请量与实际需求匹配', status: 'pass' },
+            { name: '运行时长在合理范围内', status: 'pending' },
+            { name: '未检测到重复提交', status: 'pass' },
+            { name: '工作空间配额未超限', status: 'pending' },
+            { name: 'GPU利用率趋势正常', status: 'pending' }
+          ],
+          interceptItems: []
+        }
+      ]
+    }
+  };
+
+  function openAuditDetailDrawer(taskId, taskName, auditId) {
+    document.getElementById('detailTaskId').textContent = taskId;
+    document.getElementById('detailTaskName').textContent = taskName;
+
+    const data = auditData[taskId];
+    const container = document.getElementById('auditRecordsContainer');
+
+    if (!data || !data.audits || data.audits.length === 0) {
+      container.innerHTML = '<div style="color:var(--text-tertiary); font-size:13px;">暂无审核记录</div>';
+    } else {
+      let html = '';
+
+      if (auditId) {
+        // Show specific audit record
+        const audit = data.audits.find(a => a.id === auditId);
+        if (audit) {
+          html += renderAuditRecord(audit);
+        }
+      } else {
+        // Show all audit records
+        data.audits.forEach(audit => {
+          html += renderAuditRecord(audit);
+        });
+      }
+
+      container.innerHTML = html;
+    }
+
+    document.getElementById('auditDetailDrawer').classList.add('open');
+  }
+
+  function renderAuditRecord(audit) {
+    const forceInterceptBadge = audit.forceIntercept
+      ? '<span class="badge" style="background:#fee2e2; color:#dc2626; display:inline-flex; align-items:center; gap:4px; margin-left:8px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>强制拦截</span>'
+      : '';
+    const typeBadge = audit.recordType === 'escalation'
+      ? '<span class="history-type-tag escalation" style="margin-left:8px;">已上升</span>'
+      : audit.recordType === 'admin'
+      ? '<span class="history-type-tag admin" style="margin-left:8px;">管理员复核</span>'
+      : '';
+
+    const checkItemsHtml = audit.checkItems && audit.checkItems.length > 0 ? audit.checkItems.map(item => {
+      const statusClass = item.status === 'pass' ? 'pass' : (item.status === 'fail' ? 'fail' : 'pending');
+      const statusText = item.status === 'pass' ? '通过' : (item.status === 'fail' ? '失败' : '未判定');
+      const width = statusClass === 'pending' ? '14' : '16';
+      let icon = '';
+      if (statusClass === 'pass') {
+        icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      } else if (statusClass === 'fail') {
+        icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+      } else {
+        icon = '<span style="color:#9ca3af; font-size:12px;">&bull;</span>';
+      }
+      return `<div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border-light);">
+        <span style="width:${width}px;">${icon}</span>
+        <span style="flex:1; font-size:13px;">${item.name}</span>
+        <span class="check-status ${statusClass}" style="font-size:11px; padding:2px 6px; border-radius:4px;">${statusText}</span>
+      </div>`;
+    }).join('')
+      : '<div style="font-size:13px; color:var(--text-tertiary); padding:8px 0;">无检查项记录</div>';
+
+    const interceptItemsHtml = audit.interceptItems && audit.interceptItems.length > 0
+      ? `<div style="margin-top:8px; padding:8px; background:#fee2e2; border-radius:6px; border-left:3px solid #dc2626;">
+          <div style="font-size:12px; color:#991b1b; margin-bottom:4px;">拦截原因：</div>
+          ${audit.interceptItems.map(item => `<div style="font-size:13px; color:#7f1d1d;">• ${item}</div>`).join('')}
+        </div>`
+      : '';
+
+    return `<div style="background:var(--bg-surface); border:1px solid var(--border-default); border-radius:8px; padding:16px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div>
+          <div style="font-weight:600; font-size:14px; display:flex; align-items:center;">${audit.conclusion}${forceInterceptBadge}${typeBadge}</div>
+          <div style="font-size:12px; color:var(--text-tertiary); margin-top:4px;">
+            ${audit.auditor !== '--' ? '审核人：' + audit.auditor : ''}
+            ${audit.auditor !== '--' ? '<span style="margin:0 8px;">|</span>' : ''}
+            审核时间：${audit.auditTime}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:12px;">
+        <div style="padding:8px; background:var(--bg-hover); border-radius:6px;">
+          <div style="font-size:11px; color:var(--text-tertiary); margin-bottom:4px;">问题分类</div>
+          <div style="font-size:13px; font-weight:500;">${audit.qualification}</div>
+        </div>
+        <div style="padding:8px; background:var(--bg-hover); border-radius:6px;">
+          <div style="font-size:11px; color:var(--text-tertiary); margin-bottom:4px;">审核时状态</div>
+          <div style="font-size:13px; font-weight:500;">${audit.status}</div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:8px;">检查项</div>
+      <div style="background:var(--bg-hover); padding:8px 12px; border-radius:6px; margin-bottom:12px;">
+        ${checkItemsHtml}
+      </div>
+
+      ${audit.remark ? `<div style="margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">审核备注</div>
+          <div style="font-size:13px; color:var(--text-secondary); background:var(--bg-hover); padding:8px 12px; border-radius:6px;">${audit.remark}</div>
+        </div>` : ''}
+
+      ${interceptItemsHtml}
+    </div>`;
+  }
+
+  function closeAuditDetailDrawer() {
+    document.getElementById('auditDetailDrawer').classList.remove('open');
+  }
+
+  // Close detail drawer on overlay click
+  document.getElementById('auditDetailDrawer').addEventListener('click', function(e) {
+    if (e.target === this) closeAuditDetailDrawer();
+  });
+
+  // ===== Escalation Data =====
+  const escalationData = {
+    't-20260509018': {
+      originalAuditor: '张伟',
+      originalConclusion: '异常任务，审核拦截',
+      escalationReason: 'GPU利用率争议，创建人不服拦截决定，申请复核',
+      escalatedAt: '2026-05-11 16:00',
+      escalatedBy: '张伟',
+      status: 'pending',
+      adminAudit: null
+    }
+  };
+
+  // Add escalation record to existing audit data
+  if (auditData['t-20260509018']) {
+    auditData['t-20260509018'].audits.push({
+      id: 'escalation-2026-05-11-1600',
+      auditor: '张伟',
+      auditorId: 'u-001',
+      status: '运行中',
+      qualification: '训练任务GPU利用率低于70%',
+      conclusion: '已上升审核',
+      auditTime: '2026-05-11 16:00',
+      forceIntercept: false,
+      interceptReason: '',
+      remark: 'GPU利用率争议，创建人不服拦截决定，申请复核',
+      checkItems: [],
+      interceptItems: [],
+      recordType: 'escalation'
+    });
+  }
+
+  let currentEscalateTaskId = null;
+  let currentAdminAuditTaskId = null;
+
+  // ===== View Switcher =====
+  function switchTaskView(view, el) {
+    document.querySelectorAll('.view-tabs .time-filter-tab').forEach(t => t.classList.remove('active'));
+    if (el) el.classList.add('active');
+
+    const isList = view === 'list';
+    document.querySelector('.filter-bar').style.display = isList ? 'flex' : 'none';
+    document.querySelector('.table-scroll-wrapper').style.display = isList ? 'block' : 'none';
+    document.querySelector('.pagination-bar').style.display = isList ? 'flex' : 'none';
+    const escalatedSection = document.getElementById('escalatedSection');
+    if (escalatedSection) escalatedSection.style.display = isList ? 'none' : 'block';
+
+    if (!isList) {
+      renderEscalatedTable();
+    }
+  }
+
+  // ===== Escalation Modal =====
+  function openEscalateModal(taskId, taskName) {
+    currentEscalateTaskId = taskId;
+    document.getElementById('escalateTaskName').textContent = taskName;
+    document.getElementById('escalateTaskId').textContent = taskId;
+    document.getElementById('escalateReason').value = '';
+    document.getElementById('escalateModal').classList.add('open');
+  }
+
+  function closeEscalateModal() {
+    document.getElementById('escalateModal').classList.remove('open');
+    currentEscalateTaskId = null;
+  }
+
+  function submitEscalation() {
+    const reason = document.getElementById('escalateReason').value.trim();
+    if (!reason) {
+      alert('请填写分派理由');
+      return;
+    }
+
+    if (!currentEscalateTaskId) return;
+
+    // Get original audit info
+    const taskAudits = auditData[currentEscalateTaskId];
+    let originalAuditor = '--';
+    let originalConclusion = '--';
+    if (taskAudits && taskAudits.audits && taskAudits.audits.length > 0) {
+      const lastAudit = taskAudits.audits[taskAudits.audits.length - 1];
+      if (lastAudit.auditor !== '--') {
+        originalAuditor = lastAudit.auditor;
+        originalConclusion = lastAudit.conclusion;
+      }
+    }
+
+    const now = new Date();
+    const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+    escalationData[currentEscalateTaskId] = {
+      originalAuditor: originalAuditor,
+      originalConclusion: originalConclusion,
+      escalationReason: reason,
+      escalatedAt: timeStr,
+      escalatedBy: '张伟',
+      status: 'pending',
+      adminAudit: null
+    };
+
+    // Add escalation record to auditData
+    if (!auditData[currentEscalateTaskId]) {
+      auditData[currentEscalateTaskId] = { taskName: taskMetaData[currentEscalateTaskId]?.creator || '--', audits: [] };
+    }
+    auditData[currentEscalateTaskId].audits.push({
+      id: 'escalation-' + timeStr.replace(/[: ]/g, '-'),
+      auditor: '张伟',
+      auditorId: 'u-001',
+      status: taskMetaData[currentEscalateTaskId]?.status || '运行中',
+      qualification: '--',
+      conclusion: '已上升审核',
+      auditTime: timeStr,
+      forceIntercept: false,
+      interceptReason: '',
+      remark: reason,
+      checkItems: [],
+      interceptItems: [],
+      recordType: 'escalation'
+    });
+
+    // Update badge
+    const pendingCount = Object.values(escalationData).filter(e => e.status === 'pending').length;
+    document.getElementById('escalatedBadge').textContent = pendingCount;
+
+    alert('任务已上升审核，管理员将收到通知');
+    closeEscalateModal();
+  }
+
+  document.getElementById('escalateModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEscalateModal();
+  });
+
+  // ===== Escalated Tasks Table =====
+  function renderEscalatedTable() {
+    const tbody = document.getElementById('escalatedTableBody');
+    if (!tbody) return;
+
+    const pendingEscalations = Object.entries(escalationData).filter(([_, data]) => data.status === 'pending');
+
+    if (pendingEscalations.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:40px; color:var(--text-tertiary);">暂无待处理的上升审核任务</td></tr>';
+      return;
+    }
+
+    let html = '';
+    pendingEscalations.forEach(([taskId, data]) => {
+      const meta = taskMetaData[taskId] || { creator: '--', status: '--', statusClass: '', gpuCards: '--', workspace: '--' };
+      const taskName = auditData[taskId]?.taskName || '--';
+
+      html += '<tr data-task-id="' + taskId + '">' +
+        '<td class="task-name-cell">' +
+          '<div class="task-name-wrapper">' +
+            '<span class="task-name-text" title="' + taskName + '">' + taskName + '</span>' +
+          '</div>' +
+          '<div class="task-meta" style="font-size:12px;color:#718096;margin-top:4px;">' + taskId + '</div>' +
+        '</td>' +
+        '<td class="nowrap-cell"><span class="status-text ' + meta.statusClass + '">' + meta.status + '</span></td>' +
+        '<td>' + meta.creator + '</td>' +
+        '<td>' + meta.workspace + '</td>' +
+        '<td class="nowrap-cell">' + meta.gpuCards + '</td>' +
+        '<td>' + data.originalAuditor + '</td>' +
+        '<td><span class="conclusion-badge reject">' + data.originalConclusion + '</span></td>' +
+        '<td><div class="machine-text" title="' + data.escalationReason + '">' + data.escalationReason + '</div></td>' +
+        '<td class="nowrap-cell">' + data.escalatedAt + '</td>' +
+        '<td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAdminAuditDrawer(\'' + taskId + '\', \'' + taskName + '\')">二次审核</button></div></td>' +
+      '</tr>';
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  // ===== Admin Audit Drawer =====
+  function openAdminAuditDrawer(taskId, taskName) {
+    currentAdminAuditTaskId = taskId;
+    currentAuditSelections = {};
+    const meta = taskMetaData[taskId] || { creator: '--', status: '--', statusClass: '' };
+    const escalation = escalationData[taskId];
+
+    document.getElementById('adminDrawerSubtitle').textContent = 'ID: ' + taskId + ' · 创建人: ' + meta.creator;
+
+    // Build drawer body dynamically
+    let html = '';
+
+    // Task info
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>任务信息</h3></div>' +
+      '<div class="info-grid">' +
+        '<div class="info-item"><div class="info-label">任务名称</div><div class="info-value">' + taskName + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务ID</div><div class="info-value">' + taskId + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务创建人</div><div class="info-value">' + meta.creator + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务状态</div><div class="info-value"><span class="status-text ' + meta.statusClass + '">' + meta.status + '</span></div></div>' +
+      '</div>' +
+    '</div>';
+
+    // Original audit info
+    if (escalation) {
+      html += '<div class="audit-section">' +
+        '<div class="audit-section-header"><h3>原审核结论</h3></div>' +
+        '<div class="admin-original-audit">' +
+          '<div class="orig-row"><span class="orig-label">原审核人</span><span class="orig-value">' + escalation.originalAuditor + '</span></div>' +
+          '<div class="orig-row"><span class="orig-label">原审核结论</span><span class="orig-value">' + escalation.originalConclusion + '</span></div>' +
+          '<div class="orig-row"><span class="orig-label">上升时间</span><span class="orig-value">' + escalation.escalatedAt + '</span></div>' +
+        '</div>' +
+        '<div class="escalate-reason-box">' +
+          '<div class="reason-header"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> 上升理由</div>' +
+          '<div class="reason-text">' + escalation.escalationReason + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    // Auto checks
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>自动化检查</h3><span class="section-hint">由管理员配置的脚本自动判定</span></div>' +
+      '<div class="auto-check-list" id="adminAutoCheckList"></div>' +
+    '</div>';
+
+    // AI suggestion
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>AI 审核建议</h3></div>' +
+      '<div class="ai-suggestion">' +
+        '<div class="ai-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg></div>' +
+        '<div class="ai-text" id="adminAiSuggestionText">正在分析...</div>' +
+      '</div>' +
+    '</div>';
+
+    // Manual rules
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>管理员二次审核</h3><span class="section-hint">请独立判定，不受原审核结论影响</span></div>' +
+      '<div class="manual-rule-group" id="adminManualRuleGroup"></div>' +
+    '</div>';
+
+    // Remark
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>审核备注</h3><span class="section-hint">可选</span></div>' +
+      '<textarea class="textarea" id="adminDrawerRemark" placeholder="填写审核备注（可选）..."></textarea>' +
+    '</div>';
+
+    document.getElementById('adminDrawerBody').innerHTML = html;
+
+    // Render auto checks into admin container
+    const adminAutoContainer = document.getElementById('adminAutoCheckList');
+    if (adminAutoContainer) {
+      const results = autoCheckResults[taskId] || [];
+      adminAutoContainer.innerHTML = results.map(result => {
+        const rule = auditRuleConfig.autoRules.find(r => r.id === result.id) || { name: result.id, description: '' };
+        const isPass = result.pass === true;
+        const isFail = result.pass === false;
+        const passClass = isPass ? 'is-pass' : (isFail ? 'is-fail' : '');
+        const badgeText = isPass ? '通过' : (isFail ? '不通过' : '观察中');
+        const iconSvg = isPass
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+          : (isFail
+            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>');
+        return '<div class="auto-check-item ' + passClass + '">' +
+          '<div class="check-icon">' + iconSvg + '</div>' +
+          '<div class="check-body"><div class="check-name">' + rule.name + '</div><div class="check-detail">' + (result.detail || rule.description) + '</div></div>' +
+          '<div class="check-badge">' + badgeText + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    document.getElementById('adminAiSuggestionText').innerHTML = getAISuggestion(taskId);
+
+    // Re-render manual rules into the admin container
+    const adminRuleContainer = document.getElementById('adminManualRuleGroup');
+    adminRuleContainer.innerHTML = '';
+    auditRuleConfig.manualRules.forEach(rule => {
+      const block = document.createElement('div');
+      block.className = 'manual-rule-block';
+      block.dataset.ruleId = rule.id;
+
+      const label = document.createElement('div');
+      label.className = 'manual-rule-label';
+      label.innerHTML = rule.label + (rule.required ? '<span class="required-mark">*</span>' : '') + '<span class="type-tag">' + (rule.type === 'single' ? '单选' : '多选') + '</span>';
+      block.appendChild(label);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'manual-rule-options';
+
+      rule.options.forEach(opt => {
+        const optionEl = document.createElement('label');
+        optionEl.className = 'manual-rule-option';
+        optionEl.dataset.value = opt.value;
+
+        const inputType = rule.type === 'single' ? 'radio' : 'checkbox';
+        const inputName = rule.type === 'single' ? 'admin_manual_' + rule.id : '';
+        optionEl.innerHTML = '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
+          '<div class="opt-text"><div class="opt-label">' + opt.label + '</div>' + (opt.remark ? '<div class="opt-remark">' + opt.remark + '</div>' : '') + '</div>' +
+          (opt.trigger ? '<span class="opt-cascade-tag">触发拦截</span>' : '');
+
+        optionEl.addEventListener('click', function(e) {
+          if (e.target.tagName === 'INPUT') {
+            setTimeout(() => handleManualRuleChange(rule, block), 0);
+          }
+        });
+
+        optionsWrap.appendChild(optionEl);
+      });
+
+      block.appendChild(optionsWrap);
+      adminRuleContainer.appendChild(block);
+
+      if (rule.cascade) {
+        const cascadeContainer = document.createElement('div');
+        cascadeContainer.className = 'cascade-container';
+        cascadeContainer.style.display = 'none';
+        block.appendChild(cascadeContainer);
+      }
+    });
+
+    document.getElementById('adminForceInterceptBtn').style.display = 'none';
+    document.getElementById('adminAuditDrawer').classList.add('open');
+  }
+
+  function closeAdminAuditDrawer() {
+    document.getElementById('adminAuditDrawer').classList.remove('open');
+    currentAdminAuditTaskId = null;
+    currentAuditSelections = {};
+    document.getElementById('adminForceInterceptBtn').style.display = 'none';
+  }
+
+  function submitAdminAudit() {
+    for (const rule of auditRuleConfig.manualRules) {
+      const selected = currentAuditSelections[rule.id] || [];
+      if (rule.required && selected.length === 0) {
+        alert('请选择「' + rule.label + '」');
+        return;
+      }
+      if (rule.cascade && selected.includes(rule.cascade.trigger)) {
+        for (const field of rule.cascade.fields) {
+          const cascadeSelected = currentAuditSelections[field.id] || [];
+          if (field.required && cascadeSelected.length === 0) {
+            alert('请选择「' + field.label + '」');
+            return;
+          }
+        }
+      }
+    }
+
+    const isIntercept = (currentAuditSelections['conclusion'] || []).includes('intercept');
+    const isForceIntercept = currentAuditSelections.forceIntercept === true;
+    const remark = document.getElementById('adminDrawerRemark').value.trim();
+
+    const now = new Date();
+    const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+    // Update escalation data
+    if (escalationData[currentAdminAuditTaskId]) {
+      escalationData[currentAdminAuditTaskId].status = 'resolved';
+      escalationData[currentAdminAuditTaskId].adminAudit = {
+        auditor: '张伟',
+        conclusion: isIntercept ? '异常任务，审核拦截' : '有效任务，审核通过',
+        auditTime: timeStr,
+        remark: remark
+      };
+    }
+
+    // Add admin audit record
+    const taskName = auditData[currentAdminAuditTaskId]?.taskName || '--';
+    if (!auditData[currentAdminAuditTaskId]) {
+      auditData[currentAdminAuditTaskId] = { taskName: taskName, audits: [] };
+    }
+
+    const qual = currentAuditSelections['qualification'] || [];
+    const interceptItems = currentAuditSelections['intercept_items'] || [];
+
+    auditData[currentAdminAuditTaskId].audits.push({
+      id: 'admin-' + timeStr.replace(/[: ]/g, '-'),
+      auditor: '张伟（管理员）',
+      auditorId: 'u-admin',
+      status: taskMetaData[currentAdminAuditTaskId]?.status || '运行中',
+      qualification: qual.join(', ') || '--',
+      conclusion: isIntercept ? '异常任务，审核拦截' : '有效任务，审核通过',
+      auditTime: timeStr,
+      forceIntercept: isForceIntercept,
+      interceptReason: '',
+      remark: remark,
+      checkItems: [],
+      interceptItems: interceptItems,
+      recordType: 'admin'
+    });
+
+    // Update badge
+    const pendingCount = Object.values(escalationData).filter(e => e.status === 'pending').length;
+    document.getElementById('escalatedBadge').textContent = pendingCount;
+
+    if (isIntercept && !isForceIntercept) {
+      alert('二次审核已提交：异常任务，审核拦截');
+    } else if (isForceIntercept) {
+      alert('二次审核已提交：强制拦截已生效，任务将被终止');
+    } else {
+      alert('二次审核已提交：有效任务，审核通过');
+    }
+
+    closeAdminAuditDrawer();
+    renderEscalatedTable();
+  }
+
+  document.getElementById('adminAuditDrawer').addEventListener('click', function(e) {
+    if (e.target === this) closeAdminAuditDrawer();
+  });
+
+  // ===== Batch Audit Queue =====
+  // 分配给当前审核员、待审核或审核中的任务队列
+  const batchAuditQueue = [
+    { taskId: 't-20260510001', taskName: 'yolov8-large-train-v3', status: 'pending', creator: '李明', workspace: 'cv-training', gpuCards: 128, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510001' },
+    { taskId: 't-20260510012', taskName: 'whisper-large-v3-asr', status: 'pending', creator: '刘洋', workspace: 'speech-asr', gpuCards: 256, taskStatus: '排队中', paiUrl: 'https://pai.console.aliyun.com/?workspace=speech-asr&taskId=t-20260510012' },
+    { taskId: 't-20260510015', taskName: 'llama3-70b-sft-v2', status: 'in-progress', creator: '王磊', workspace: 'nlp-llm', gpuCards: 512, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260510015' },
+    { taskId: 't-20260510008', taskName: 'stable-diffusion-xl-train', status: 'pending', creator: '陈晨', workspace: 'cv-training', gpuCards: 64, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510008' },
+    { taskId: 't-20260509033', taskName: 'bert-base-ner-finetune', status: 'in-progress', creator: '张芳', workspace: 'nlp-llm', gpuCards: 32, taskStatus: '已完成', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260509033' }
+  ];
+
+  function goToBatchAudit() {
+    const pendingCount = batchAuditQueue.filter(t => t.status === 'pending').length;
+    const inProgressCount = batchAuditQueue.filter(t => t.status === 'in-progress').length;
+    if (pendingCount + inProgressCount === 0) {
+      alert('暂无需要审核的任务');
+      return;
+    }
+    // 将队列数据通过 URL hash 传递（实际项目中可用 localStorage/sessionStorage）
+    sessionStorage.setItem('batchAuditQueue', JSON.stringify(batchAuditQueue));
+    window.open('./批量审核工作台.html', '_blank');
+  }
+
+  // Update badge on init
+  function updateBatchAuditBadge() {
+    const pendingCount = batchAuditQueue.filter(t => t.status === 'pending').length;
+    const inProgressCount = batchAuditQueue.filter(t => t.status === 'in-progress').length;
+    const badge = document.getElementById('batchAuditBadge');
+    if (badge) badge.textContent = pendingCount + inProgressCount;
+  }
+
+  // ===== Initialize =====
+  initExpand();
+  initPagination();
+  updateBatchAuditBadge();
+</script>
+</body>
+</html>

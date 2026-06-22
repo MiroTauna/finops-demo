@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首页概览 - 任务审核系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { margin: 0; padding: var(--space-8); }
+</style>
+</head>
+<body>
+
+<!-- 当日审核值班人 -->
+<div class="duty-bar">
+  <div class="duty-bar-icon"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></div>
+  <div>
+    <div class="duty-bar-label">今日值班</div>
+    <div class="duty-bar-name">张伟</div>
+  </div>
+  <div class="duty-bar-time">09:00 - 18:00</div>
+</div>
+
+<!-- 时间筛选 -->
+<div class="time-filter">
+  <button class="time-filter-tab active" onclick="switchTimeFilter(this, 'today')">今日</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'yesterday')">昨日</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'thisWeek')">本周</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'lastWeek')">上周</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'thisMonth')">本月</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'lastMonth')">上月</button>
+  <button class="time-filter-tab" onclick="switchTimeFilter(this, 'custom')">自定义日期</button>
+  <div class="time-filter-custom" id="customDateRange">
+    <input type="date" value="2026-05-01">
+    <span style="color:var(--text-tertiary);">~</span>
+    <input type="date" value="2026-05-10">
+    <button class="btn btn-primary btn-sm">确定</button>
+  </div>
+</div>
+
+<!-- 审核覆盖 + 审核拦截 -->
+<div class="dashboard-top-row">
+
+  <!-- 审核覆盖 -->
+  <div class="dashboard-card">
+    <div class="dashboard-card-title">审核覆盖</div>
+    <div class="dashboard-card-body">
+      <div class="dashboard-big-metric">
+        <span class="dashboard-big-num">96</span>
+        <span class="dashboard-big-sep">/</span>
+        <span class="dashboard-big-num">128</span>
+        <span class="dashboard-big-sep">(</span>
+        <span class="dashboard-big-num">75%</span>
+        <span class="dashboard-big-sep">)</span>
+      </div>
+      <div class="dashboard-coverage">
+        <span class="dashboard-coverage-label">已审核/新建任务（30分钟更新一次，最新数据更新于：2026-05-12 9:30:00）</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 审核拦截 -->
+  <div class="dashboard-card">
+    <div class="dashboard-card-title">审核拦截</div>
+    <div class="dashboard-card-body">
+      <div class="dashboard-big-metric">
+        <span class="dashboard-big-num">96</span>
+        <span class="dashboard-big-sep">/</span>
+        <span class="dashboard-big-num">128</span>
+        <span class="dashboard-big-sep">(</span>
+        <span class="dashboard-big-num">75%</span>
+        <span class="dashboard-big-sep">)</span>
+      </div>
+      <div class="dashboard-coverage">
+        <span class="dashboard-coverage-label">已拦截/已审核（30分钟更新一次，最新数据更新于：2026-05-12 9:30:00）</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 审核结论分布 -->
+<div class="section-title">审核结论分布</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>审核结论</th>
+        <th>任务数量</th>
+        <th>平均用卡</th>
+        <th>总计用卡</th>
+        <th>预计/实际占用卡时(AVG)</th>
+        <th>预计/实际占用卡时(MAX)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="tag tag-success">有效任务，审核通过</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('conclusion','已通过')">42</a></td>
+        <td>48</td>
+        <td>2,016</td>
+        <td>56,448</td>
+        <td>112,896</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">异常任务，审核拦截</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('conclusion','已拦截')">18</a></td>
+        <td>84</td>
+        <td>1,504</td>
+        <td>140,544</td>
+        <td>281,088</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-default">审核时已失败</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('conclusion','未审核')">8</a></td>
+        <td>32</td>
+        <td>256</td>
+        <td>12,288</td>
+        <td>24,576</td>
+      </tr>
+      <tr class="total-row">
+        <td>总计</td>
+        <td><a class="task-count-link" onclick="openTaskModal('conclusion','全部')">68</a></td>
+        <td>58</td>
+        <td>3,776</td>
+        <td>209,280</td>
+        <td>418,560</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 拦截项分布 -->
+<div class="section-title" style="margin-top:var(--space-10);">拦截项分布</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>拦截项</th>
+        <th>任务数量</th>
+        <th>平均运行天数</th>
+        <th>平均用卡数</th>
+        <th>总计用卡数</th>
+        <th>预计/实际占用卡时(avg)</th>
+        <th>预计/实际占用卡时(max)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="tag tag-danger">同一任务的大于256卡的对比实验不超过3组</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','同一任务的大于256卡的对比实验不超过3组')">2</a></td>
+        <td>5.5 天</td>
+        <td>320</td>
+        <td>640</td>
+        <td>84,480</td>
+        <td>168,960</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">同一任务不得向多个资源池重复提交</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','同一任务不得向多个资源池重复提交')">1</a></td>
+        <td>0 天</td>
+        <td>64</td>
+        <td>64</td>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">预加载权重、数据、代码均不变的情况下只允许1组发版任务</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','预加载权重、数据、代码均不变的情况下只允许1组发版任务')">1</a></td>
+        <td>2.0 天</td>
+        <td>128</td>
+        <td>128</td>
+        <td>6,144</td>
+        <td>12,288</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">排队时长超过10天</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','排队时长超过10天')">3</a></td>
+        <td>0 天</td>
+        <td>48</td>
+        <td>144</td>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">实验任务运行时间超过3天，发版任务运行超过 6天</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','实验任务运行时间超过3天，发版任务运行超过 6天')">4</a></td>
+        <td>6.5 天</td>
+        <td>32</td>
+        <td>128</td>
+        <td>19,968</td>
+        <td>39,936</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">GPU利用率低于70%的训练任务</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','GPU利用率低于70%的训练任务')">3</a></td>
+        <td>3.0 天</td>
+        <td>16</td>
+        <td>48</td>
+        <td>3,456</td>
+        <td>6,912</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">重启超过3次</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','重启超过3次')">1</a></td>
+        <td>1.0 天</td>
+        <td>64</td>
+        <td>64</td>
+        <td>1,536</td>
+        <td>3,072</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">运行超过约80000步后loss震荡（激增、不下降、loss为NAN）</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','运行超过约80000步后loss震荡')">2</a></td>
+        <td>4.0 天</td>
+        <td>128</td>
+        <td>256</td>
+        <td>24,576</td>
+        <td>49,152</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-danger">历史任务连续失败超过3次</span></td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','历史任务连续失败超过3次')">1</a></td>
+        <td>0.5 天</td>
+        <td>32</td>
+        <td>32</td>
+        <td>384</td>
+        <td>768</td>
+      </tr>
+      <tr class="total-row">
+        <td>总计</td>
+        <td><a class="task-count-link" onclick="openTaskModal('intercept','全部')">18</a></td>
+        <td>3.2 天</td>
+        <td>84</td>
+        <td>1,504</td>
+        <td>140,544</td>
+        <td>281,088</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 任务弹窗 -->
+<div class="modal-overlay" id="taskModal" onclick="closeTaskModal(event)" style="display:none;">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-box-header">
+      <div class="modal-title-row">
+        <span id="modalTaskTitle">任务列表</span>
+        <span class="task-count-badge" id="modalTaskCount"></span>
+      </div>
+      <div class="modal-header-actions">
+        <button class="modal-header-btn" onclick="toggleColumnSelector()" title="列设置">
+          <i data-lucide="settings-2" style="width:16px;height:16px;"></i>
+        </button>
+        <button class="modal-close-btn" onclick="closeTaskModal()">&times;</button>
+      </div>
+    </div>
+    <div class="modal-search-bar">
+      <div class="search-input-wrap">
+        <i data-lucide="search" style="width:14px;height:14px;color:var(--text-tertiary);"></i>
+        <input type="text" id="modalSearchInput" placeholder="搜索任务名称、创建人..." oninput="filterModalTasks()">
+      </div>
+    </div>
+    <div class="modal-box-body">
+      <div class="modal-table-wrap">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th data-column="name">任务名称</th>
+              <th data-column="status">任务状态</th>
+              <th data-column="creator">创建人</th>
+              <th data-column="workspace">工作空间</th>
+              <th data-column="createTime">创建时间</th>
+              <th data-column="startTime">启动时间</th>
+              <th data-column="endTime">结束时间</th>
+              <th data-column="machineAdvice">机器审核建议</th>
+              <th data-column="qualification">问题定性</th>
+              <th data-column="conclusion">最新审核结论</th>
+              <th data-column="intercept">拦截项</th>
+            </tr>
+          </thead>
+          <tbody id="taskModalBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-empty-state" id="modalEmptyState" style="display:none;">
+        <i data-lucide="inbox" style="width:48px;height:48px;color:var(--text-tertiary);opacity:0.4;"></i>
+        <p>暂无符合条件的任务</p>
+      </div>
+    </div>
+    <!-- 列选择器 -->
+    <div class="column-selector" id="columnSelector">
+      <div class="column-selector-header">显示列</div>
+      <div class="column-selector-options">
+        <label class="column-option"><input type="checkbox" value="name" checked onchange="toggleColumn('name')"> 任务名称</label>
+        <label class="column-option"><input type="checkbox" value="status" checked onchange="toggleColumn('status')"> 任务状态</label>
+        <label class="column-option"><input type="checkbox" value="creator" checked onchange="toggleColumn('creator')"> 创建人</label>
+        <label class="column-option"><input type="checkbox" value="workspace" checked onchange="toggleColumn('workspace')"> 工作空间</label>
+        <label class="column-option"><input type="checkbox" value="createTime" checked onchange="toggleColumn('createTime')"> 创建时间</label>
+        <label class="column-option"><input type="checkbox" value="startTime" checked onchange="toggleColumn('startTime')"> 启动时间</label>
+        <label class="column-option"><input type="checkbox" value="endTime" checked onchange="toggleColumn('endTime')"> 结束时间</label>
+        <label class="column-option"><input type="checkbox" value="machineAdvice" checked onchange="toggleColumn('machineAdvice')"> 机器审核建议</label>
+        <label class="column-option"><input type="checkbox" value="qualification" onchange="toggleColumn('qualification')"> 问题定性</label>
+        <label class="column-option"><input type="checkbox" value="conclusion" checked onchange="toggleColumn('conclusion')"> 最新审核结论</label>
+        <label class="column-option"><input type="checkbox" value="intercept" checked onchange="toggleColumn('intercept')"> 拦截项</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 拦截项分布 -->
+<div class="section-title" style="margin-top:var(--space-10);">员工排行榜</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>审核员姓名</th>
+        <th>审核任务数▲▼</th>
+        <th>待审核任务数▲▼</th>        
+        <th>拦截任务数▲▼</th>
+        <th>审核覆盖率▲▼</th>
+        <th>拦截率▲▼</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>王静</td>
+        <td>48</td>
+        <td>52</td>
+        <td>6</td>
+        <td>48.00%</td>
+        <td>12.50%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .task-count-link {
+    color: var(--brand-600);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .task-count-link:hover {
+    color: var(--brand-700);
+    text-decoration: underline;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(13, 31, 51, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-box {
+    background: var(--bg-surface);
+    border-radius: var(--radius-lg);
+    width: 1400px;
+    max-width: 95%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+  }
+  .modal-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border-default);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .modal-close-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-close-btn:hover { color: var(--text-primary); }
+  .modal-box-body {
+    padding: var(--space-4) var(--space-5);
+    overflow-y: auto;
+  }
+  .modal-table-wrap { overflow-x: auto; }
+  .modal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .modal-table th,
+  .modal-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  .modal-table th {
+    background: var(--bg-hover);
+    font-weight: 600;
+    color: var(--text-secondary);
+    position: sticky;
+    top: 0;
+  }
+  .modal-table tbody tr:hover td { background: var(--bg-hover); }
+  .modal-table .machine-text {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Modal header enhancements */
+  .modal-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .task-count-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--space-2);
+    background: var(--brand-600);
+    color: white;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Modal header actions */
+  .modal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .modal-header-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-tertiary);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .modal-header-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  /* Modal search bar */
+  .modal-search-bar {
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--bg-surface);
+  }
+  .search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    padding: 0 var(--space-3);
+    background: var(--bg-base);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-input-wrap:focus-within {
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 3px var(--brand-100);
+  }
+  .search-input-wrap input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+  }
+  .search-input-wrap input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  /* Empty state */
+  .modal-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-12);
+    color: var(--text-tertiary);
+    text-align: center;
+  }
+  .modal-empty-state p {
+    margin-top: var(--space-4);
+    font-size: 13px;
+  }
+
+  /* Column selector */
+  .column-selector {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: var(--space-2);
+    z-index: 10;
+    min-width: 200px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    padding: var(--space-3);
+  }
+  .column-selector.open { display: block; }
+  .column-selector-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .column-selector-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .column-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .column-option:hover { color: var(--text-primary); }
+  .column-option input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--brand-700);
+  }
+
+  /* Hidden columns */
+  .modal-table th[data-column].hidden,
+  .modal-table td[data-column].hidden {
+    display: none;
+  }
+
+  /* Animation */
+  @keyframes modalFadeIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  .modal-box {
+    animation: modalFadeIn .2s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .modal-table tbody tr {
+    animation: fadeIn .15s ease-out;
+  }
+</style>
+
+<script>
+  // 页面加载完成后执行
+  document.addEventListener('DOMContentLoaded', function() {
+    // 页面加载时初始化已有图标
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+  });
+
+  function switchTimeFilter(el, period) {
+    document.querySelectorAll('.time-filter-tab').forEach(tab => tab.classList.remove('active'));
+    el.classList.add('active');
+
+    const customRange = document.getElementById('customDateRange');
+    if (period === 'custom') {
+      customRange.classList.add('open');
+    } else {
+      customRange.classList.remove('open');
+    }
+  }
+
+  // ===== 弹窗数据 =====
+  const taskData = {
+    conclusion: {
+      '已通过': [
+        { name: 'yolov8-large-train-v3', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-10 08:32', startTime: '2026-05-10 10:38', endTime: '--', machineAdvice: '建议重点检查运行时长、GPU利用率', qualification: '常规训练', conclusion: '已通过', intercept: '--' },
+        { name: 'diffusion-sd-xl-lora', status: '已完成', creator: '陈晨', workspace: 'cv-training', createTime: '2026-05-08 11:30', startTime: '2026-05-08 12:42', endTime: '2026-05-09 12:42', machineAdvice: '任务运行24h符合预期，资源利用率良好', qualification: 'LoRA训练', conclusion: '已通过', intercept: '--' },
+        { name: 'bert-base-finetune-v2', status: '已完成', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-07 09:15', startTime: '2026-05-07 10:00', endTime: '2026-05-08 10:00', machineAdvice: '资源利用正常，符合预期', qualification: '微调', conclusion: '已通过', intercept: '--' },
+        { name: 'gpt3-medium-continue', status: '运行中', creator: '赵敏', workspace: 'nlp-llm', createTime: '2026-05-06 14:20', startTime: '2026-05-06 15:30', endTime: '--', machineAdvice: '运行时长正常，GPU利用率85%', qualification: '预训练', conclusion: '已通过', intercept: '--' },
+        { name: 'wav2vec-asr-finetune', status: '已完成', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-05-05 08:00', startTime: '2026-05-05 09:10', endTime: '2026-05-06 09:10', machineAdvice: '训练完成，无异常', qualification: '微调', conclusion: '已通过', intercept: '--' }
+      ],
+      '已拦截': [
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: '运行时长超限48h、GPU利用率52%', qualification: '预训练', conclusion: '已拦截', intercept: '实验任务运行时间超过3天 · GPU利用率低于70%' },
+        { name: 'llama3-70b-pretrain', status: '运行中', creator: '张伟', workspace: 'nlp-llm', createTime: '2026-05-09 10:00', startTime: '2026-05-09 11:00', endTime: '--', machineAdvice: '卡数规模512卡，建议确认必要性', qualification: '预训练', conclusion: '已拦截', intercept: '任务卡数规模是否超过500卡' },
+        { name: 'stable-diffusion-xl-train', status: '排队中', creator: '陈静', workspace: 'cv-training', createTime: '2026-05-08 16:00', startTime: '--', endTime: '--', machineAdvice: '排队时长已超过10天', qualification: '常规训练', conclusion: '已拦截', intercept: '排队时长超过10天' },
+        { name: 'vit-huge-train-v2', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-07 08:30', startTime: '2026-05-07 10:00', endTime: '--', machineAdvice: '重启次数已达4次', qualification: '常规训练', conclusion: '已拦截', intercept: '重启超过3次' }
+      ],
+      '未审核': [
+        { name: 'whisper-large-v3-asr', status: '排队中', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-05-10 09:00', startTime: '--', endTime: '--', machineAdvice: '无预检违规，建议确认排队时长', qualification: '--', conclusion: '未审核', intercept: '--' },
+        { name: 'deepspeed-llama-train', status: '排队中', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-10 08:00', startTime: '--', endTime: '--', machineAdvice: '无预检违规', qualification: '--', conclusion: '未审核', intercept: '--' },
+        { name: 'mobilenet-quant-train', status: '环境准备中', creator: '赵敏', workspace: 'cv-training', createTime: '2026-05-09 18:00', startTime: '--', endTime: '--', machineAdvice: '环境准备中，暂无需审核', qualification: '--', conclusion: '未审核', intercept: '--' }
+      ],
+      '全部': [
+        { name: 'yolov8-large-train-v3', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-10 08:32', startTime: '2026-05-10 10:38', endTime: '--', machineAdvice: '建议重点检查运行时长、GPU利用率', qualification: '常规训练', conclusion: '已通过', intercept: '--' },
+        { name: 'whisper-large-v3-asr', status: '排队中', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-05-10 09:00', startTime: '--', endTime: '--', machineAdvice: '无预检违规，建议确认排队时长', qualification: '--', conclusion: '未审核', intercept: '--' },
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: '运行时长超限48h、GPU利用率52%', qualification: '预训练', conclusion: '已拦截', intercept: '实验任务运行时间超过3天 · GPU利用率低于70%' },
+        { name: 'llama3-70b-pretrain', status: '运行中', creator: '张伟', workspace: 'nlp-llm', createTime: '2026-05-09 10:00', startTime: '2026-05-09 11:00', endTime: '--', machineAdvice: '卡数规模512卡，建议确认必要性', qualification: '预训练', conclusion: '已拦截', intercept: '任务卡数规模是否超过500卡' },
+        { name: 'diffusion-sd-xl-lora', status: '已完成', creator: '陈晨', workspace: 'cv-training', createTime: '2026-05-08 11:30', startTime: '2026-05-08 12:42', endTime: '2026-05-09 12:42', machineAdvice: '任务运行24h符合预期，资源利用率良好', qualification: 'LoRA训练', conclusion: '已通过', intercept: '--' }
+      ]
+    },
+    intercept: {
+      '同一任务的大于256卡的对比实验不超过3组': [
+        { name: 'llama3-70b-exp1', status: '运行中', creator: '张伟', workspace: 'nlp-llm', createTime: '2026-05-09 10:00', startTime: '2026-05-09 11:00', endTime: '--', machineAdvice: '同一任务对比实验第4组', qualification: '预训练', conclusion: '已拦截', intercept: '同一任务的大于256卡的对比实验不超过3组' },
+        { name: 'llama3-70b-exp2', status: '运行中', creator: '张伟', workspace: 'nlp-llm', createTime: '2026-05-09 10:00', startTime: '2026-05-09 11:00', endTime: '--', machineAdvice: '同一任务对比实验第5组', qualification: '预训练', conclusion: '已拦截', intercept: '同一任务的大于256卡的对比实验不超过3组' }
+      ],
+      '同一任务不得向多个资源池重复提交': [
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: '已向cv-training和nlp-llm重复提交', qualification: '预训练', conclusion: '已拦截', intercept: '同一任务不得向多个资源池重复提交' }
+      ],
+      '预加载权重、数据、代码均不变的情况下只允许1组发版任务': [
+        { name: 'bert-base-release-v2', status: '排队中', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-10 08:00', startTime: '--', endTime: '--', machineAdvice: '已有1组发版任务在运行', qualification: '发版', conclusion: '已拦截', intercept: '预加载权重、数据、代码均不变的情况下只允许1组发版任务' }
+      ],
+      '排队时长超过10天': [
+        { name: 'stable-diffusion-xl-train', status: '排队中', creator: '陈静', workspace: 'cv-training', createTime: '2026-04-28 16:00', startTime: '--', endTime: '--', machineAdvice: '排队时长已超过10天', qualification: '常规训练', conclusion: '已拦截', intercept: '排队时长超过10天' },
+        { name: 'gpt4-style-train', status: '排队中', creator: '赵敏', workspace: 'nlp-llm', createTime: '2026-04-29 09:00', startTime: '--', endTime: '--', machineAdvice: '排队时长已超过10天', qualification: '预训练', conclusion: '已拦截', intercept: '排队时长超过10天' },
+        { name: 'asr-conformer-large', status: '排队中', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-04-30 10:00', startTime: '--', endTime: '--', machineAdvice: '排队时长已超过10天', qualification: '微调', conclusion: '已拦截', intercept: '排队时长超过10天' }
+      ],
+      '实验任务运行时间超过3天，发版任务运行超过 6天': [
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: '运行时长超限48h', qualification: '预训练', conclusion: '已拦截', intercept: '实验任务运行时间超过3天' },
+        { name: 'yolov8-x-train-v2', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-06 08:00', startTime: '2026-05-06 10:00', endTime: '--', machineAdvice: '运行时长已超过3天', qualification: '常规训练', conclusion: '已拦截', intercept: '实验任务运行时间超过3天' },
+        { name: 'deepspeed-bert-train', status: '运行中', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-05 09:00', startTime: '2026-05-05 11:00', endTime: '--', machineAdvice: '运行时长已超过3天', qualification: '微调', conclusion: '已拦截', intercept: '实验任务运行时间超过3天' },
+        { name: 'whisper-large-asr-v3', status: '已完成', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-05-01 08:00', startTime: '2026-05-01 10:00', endTime: '2026-05-08 10:00', machineAdvice: '运行时长超过7天', qualification: '发版', conclusion: '已拦截', intercept: '发版任务运行超过6天' }
+      ],
+      'GPU利用率低于70%的训练任务': [
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: 'GPU利用率52%', qualification: '预训练', conclusion: '已拦截', intercept: 'GPU利用率低于70%' },
+        { name: 'mobilenet-quant-train', status: '运行中', creator: '赵敏', workspace: 'cv-training', createTime: '2026-05-08 18:00', startTime: '2026-05-08 20:00', endTime: '--', machineAdvice: 'GPU利用率45%', qualification: '常规训练', conclusion: '已拦截', intercept: 'GPU利用率低于70%' },
+        { name: 't5-small-finetune', status: '运行中', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-07 09:00', startTime: '2026-05-07 11:00', endTime: '--', machineAdvice: 'GPU利用率38%', qualification: '微调', conclusion: '已拦截', intercept: 'GPU利用率低于70%' }
+      ],
+      '重启超过3次': [
+        { name: 'vit-huge-train-v2', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-07 08:30', startTime: '2026-05-07 10:00', endTime: '--', machineAdvice: '重启次数已达4次', qualification: '常规训练', conclusion: '已拦截', intercept: '重启超过3次' }
+      ],
+      '运行超过约80000步后loss震荡': [
+        { name: 'gpt3-medium-continue', status: '运行中', creator: '赵敏', workspace: 'nlp-llm', createTime: '2026-05-06 14:20', startTime: '2026-05-06 15:30', endTime: '--', machineAdvice: 'loss在82000步后激增', qualification: '预训练', conclusion: '已拦截', intercept: '运行超过约80000步后loss震荡' },
+        { name: 'bert-large-pretrain', status: '运行中', creator: '王磊', workspace: 'nlp-llm', createTime: '2026-05-05 08:00', startTime: '2026-05-05 10:00', endTime: '--', machineAdvice: 'loss在95000步后不下降', qualification: '预训练', conclusion: '已拦截', intercept: '运行超过约80000步后loss震荡' }
+      ],
+      '历史任务连续失败超过3次': [
+        { name: 'asr-conformer-small', status: '已失败', creator: '刘洋', workspace: 'speech-asr', createTime: '2026-05-09 08:00', startTime: '2026-05-09 10:00', endTime: '2026-05-09 10:30', machineAdvice: '连续第4次失败', qualification: '微调', conclusion: '已拦截', intercept: '历史任务连续失败超过3次' }
+      ],
+      '全部': [
+        { name: 'resnet50-imagenet-epoch300', status: '已完成', creator: '赵强', workspace: 'cv-training', createTime: '2026-05-09 14:20', startTime: '2026-05-09 14:50', endTime: '2026-05-11 15:05', machineAdvice: '运行时长超限48h、GPU利用率52%', qualification: '预训练', conclusion: '已拦截', intercept: '实验任务运行时间超过3天 · GPU利用率低于70%' },
+        { name: 'llama3-70b-pretrain', status: '运行中', creator: '张伟', workspace: 'nlp-llm', createTime: '2026-05-09 10:00', startTime: '2026-05-09 11:00', endTime: '--', machineAdvice: '卡数规模512卡，建议确认必要性', qualification: '预训练', conclusion: '已拦截', intercept: '任务卡数规模是否超过500卡' },
+        { name: 'stable-diffusion-xl-train', status: '排队中', creator: '陈静', workspace: 'cv-training', createTime: '2026-04-28 16:00', startTime: '--', endTime: '--', machineAdvice: '排队时长已超过10天', qualification: '常规训练', conclusion: '已拦截', intercept: '排队时长超过10天' },
+        { name: 'vit-huge-train-v2', status: '运行中', creator: '李明', workspace: 'cv-training', createTime: '2026-05-07 08:30', startTime: '2026-05-07 10:00', endTime: '--', machineAdvice: '重启次数已达4次', qualification: '常规训练', conclusion: '已拦截', intercept: '重启超过3次' },
+        { name: 'gpt3-medium-continue', status: '运行中', creator: '赵敏', workspace: 'nlp-llm', createTime: '2026-05-06 14:20', startTime: '2026-05-06 15:30', endTime: '--', machineAdvice: 'loss在82000步后激增', qualification: '预训练', conclusion: '已拦截', intercept: '运行超过约80000步后loss震荡' }
+      ]
+    }
+  };
+
+  // Store current tasks for filtering
+  let currentTasks = [];
+
+  function openTaskModal(type, key) {
+    const modal = document.getElementById('taskModal');
+    const title = document.getElementById('modalTaskTitle');
+    const countBadge = document.getElementById('modalTaskCount');
+    const tbody = document.getElementById('taskModalBody');
+
+    const prefix = type === 'conclusion' ? '审核结论' : '拦截项';
+    title.textContent = prefix + '：' + key;
+
+    currentTasks = taskData[type][key] || [];
+    countBadge.textContent = currentTasks.length;
+
+    renderModalTable(currentTasks);
+    modal.style.display = 'flex';
+
+    // Focus search input
+    document.getElementById('modalSearchInput').value = '';
+    document.getElementById('modalSearchInput').focus();
+
+    // Reset empty state
+    document.getElementById('modalEmptyState').style.display = 'none';
+
+    // Re-initialize lucide icons (defer to ensure DOM is ready)
+    setTimeout(() => {
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }, 10);
+  }
+
+  function renderModalTable(tasks) {
+    const tbody = document.getElementById('taskModalBody');
+    const emptyState = document.getElementById('modalEmptyState');
+
+    if (tasks.length === 0) {
+      tbody.innerHTML = '';
+      emptyState.style.display = 'flex';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    let html = '';
+    tasks.forEach(task => {
+      const conclusionClass = task.conclusion === '已通过' ? 'tag-success' : task.conclusion === '已拦截' ? 'tag-danger' : 'tag-default';
+      const statusClass = task.status === '运行中' ? 'running' : task.status === '排队中' ? 'queued' : task.status === '已完成' ? 'completed' : 'failed';
+      html += `
+        <tr>
+          <td data-column="name">${task.name}</td>
+          <td data-column="status"><span class="status-text ${statusClass}">${task.status}</span></td>
+          <td data-column="creator">${task.creator}</td>
+          <td data-column="workspace">${task.workspace}</td>
+          <td data-column="createTime">${task.createTime}</td>
+          <td data-column="startTime">${task.startTime}</td>
+          <td data-column="endTime">${task.endTime}</td>
+          <td data-column="machineAdvice"><div class="machine-text" title="${task.machineAdvice}">${task.machineAdvice}</div></td>
+          <td data-column="qualification">${task.qualification || '--'}</td>
+          <td data-column="conclusion"><span class="tag ${conclusionClass}">${task.conclusion}</span></td>
+          <td data-column="intercept">${task.intercept || '--'}</td>
+        </tr>`;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  function filterModalTasks() {
+    const searchTerm = document.getElementById('modalSearchInput').value.toLowerCase().trim();
+
+    if (!searchTerm) {
+      renderModalTable(currentTasks);
+      document.getElementById('modalTaskCount').textContent = currentTasks.length;
+      return;
+    }
+
+    const filteredTasks = currentTasks.filter(task =>
+      task.name.toLowerCase().includes(searchTerm) ||
+      task.creator.toLowerCase().includes(searchTerm) ||
+      task.workspace.toLowerCase().includes(searchTerm)
+    );
+
+    renderModalTable(filteredTasks);
+    document.getElementById('modalTaskCount').textContent = filteredTasks.length;
+  }
+
+  function toggleColumnSelector() {
+    const selector = document.getElementById('columnSelector');
+    selector.classList.toggle('open');
+
+    // Close when clicking outside
+    if (selector.classList.contains('open')) {
+      setTimeout(() => {
+        document.addEventListener('click', closeColumnSelectorOnClickOutside);
+      }, 0);
+    }
+  }
+
+  function closeColumnSelectorOnClickOutside(e) {
+    const selector = document.getElementById('columnSelector');
+    const headerBtn = document.querySelector('.modal-header-btn');
+    if (!selector.contains(e.target) && !headerBtn.contains(e.target)) {
+      selector.classList.remove('open');
+      document.removeEventListener('click', closeColumnSelectorOnClickOutside);
+    }
+  }
+
+  function toggleColumn(columnName) {
+    const tableHeader = document.querySelector(`.modal-table th[data-column="${columnName}"]`);
+    const tableCells = document.querySelectorAll(`.modal-table td[data-column="${columnName}"]`);
+
+    const isChecked = document.querySelector(`.column-option input[value="${columnName}"]`).checked;
+
+    if (isChecked) {
+      tableHeader?.classList.remove('hidden');
+      tableCells.forEach(cell => cell.classList.remove('hidden'));
+    } else {
+      tableHeader?.classList.add('hidden');
+      tableCells.forEach(cell => cell.classList.add('hidden'));
+    }
+  }
+
+  function closeTaskModal(event) {
+    const modal = document.getElementById('taskModal');
+    if (!event || event.target === modal || event.target.closest('.modal-close-btn')) {
+      modal.style.display = 'none';
+
+      // Clean up
+      document.getElementById('columnSelector').classList.remove('open');
+      document.removeEventListener('click', closeColumnSelectorOnClickOutside);
+    }
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', function(e) {
+    const modal = document.getElementById('taskModal');
+    if (modal.style.display === 'flex') {
+      if (e.key === 'Escape') {
+        closeTaskModal();
+        return;
+      }
+
+      // Focus search when typing / or Ctrl/Cmd + K
+      if ((e.key === '/' && !e.ctrlKey && !e.metaKey) ||
+          ((e.ctrlKey || e.metaKey) && e.key === 'k')) {
+        e.preventDefault();
+        document.getElementById('modalSearchInput').focus();
+      }
+    }
+  });
+</script>
+</body>
+</html>

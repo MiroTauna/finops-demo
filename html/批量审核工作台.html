@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>批量审核工作台 - 任务审核系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  body { margin: 0; background: var(--bg-base); }
+
+  /* ===== 顶部队列栏 ===== */
+  .queue-bar {
+    flex-shrink: 0;
+    height: 68px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-6);
+    overflow: hidden;
+  }
+  .queue-info {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 120px;
+  }
+  .queue-info-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .queue-info-count {
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+  .queue-info-count strong {
+    color: var(--brand-700);
+    font-weight: 700;
+  }
+  .queue-list {
+    flex: 1;
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding: var(--space-2) var(--space-1);
+    scrollbar-width: thin;
+  }
+  .queue-list::-webkit-scrollbar { height: 4px; }
+  .queue-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+
+  .queue-item {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    cursor: pointer;
+    min-width: 200px;
+    max-width: 260px;
+    transition: all .15s;
+    position: relative;
+  }
+  .queue-item:hover {
+    border-color: var(--brand-600);
+    background: var(--brand-50);
+  }
+  .queue-item.active {
+    border-color: var(--brand-700);
+    background: var(--brand-50);
+    box-shadow: 0 0 0 2px var(--brand-100);
+  }
+  .queue-item.skipped {
+    border-color: var(--warning-500);
+    background: var(--warning-50);
+  }
+  .queue-item.done {
+    opacity: 0.55;
+    border-color: var(--success-500);
+    background: var(--success-50);
+  }
+  .queue-item.done .queue-item-name { text-decoration: line-through; }
+  .queue-item .done-icon {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+    color: var(--success-500);
+    display: none;
+  }
+  .queue-item.done .done-icon { display: block; }
+
+  .queue-item-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .queue-item-meta {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .queue-item-status {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .queue-item-status.pending { background: var(--bg-hover); color: var(--text-tertiary); }
+  .queue-item-status.in-progress { background: var(--warning-50); color: var(--warning-500); }
+
+  /* ===== 主区域 ===== */
+  .batch-main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* 左侧面板 - PAI */
+  .pai-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border-default);
+    min-width: 0;
+    background: var(--bg-surface);
+  }
+  .pai-header {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-4);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    flex-shrink: 0;
+  }
+  .pai-header-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .pai-iframe {
+    flex: 1;
+    border: none;
+    width: 100%;
+    background: var(--bg-base);
+  }
+  .pai-loading {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    gap: var(--space-3);
+    font-size: 13px;
+  }
+
+  /* 右侧面板 - 审核表单 */
+  .audit-panel {
+    width: 580px;
+    max-width: 45vw;
+    min-width: 400px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    overflow: hidden;
+    resize: horizontal;
+  }
+  .audit-panel-header {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-5);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    flex-shrink: 0;
+  }
+  .audit-panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .audit-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-5);
+    background: var(--bg-base);
+  }
+  .audit-panel-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--border-default);
+    background: var(--bg-hover);
+    flex-shrink: 0;
+  }
+
+  /* ===== 复用审核抽屉样式 ===== */
+  .audit-section {
+    background: var(--bg-surface);
+    margin: 0 0 8px;
+    padding: var(--space-5) var(--space-6);
+    border-bottom: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+  }
+  .audit-section:last-child { border-bottom: none; margin-bottom: 0; }
+  .audit-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-3);
+  }
+  .audit-section-header h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .audit-section-header .required-mark { color: var(--danger-500); }
+  .audit-section-header .section-hint {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    padding: 2px 8px;
+    background: var(--bg-hover);
+    border-radius: 10px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3) var(--space-4);
+  }
+  .info-grid .info-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .info-grid .info-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .info-grid .info-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .auto-check-list { display: flex; flex-direction: column; gap: 8px; }
+  .auto-check-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+  .auto-check-item.is-pass { border-color: #c6e9d4; background: var(--success-50); }
+  .auto-check-item.is-fail { border-color: #f5c4c4; background: var(--danger-50); }
+  .auto-check-item .check-icon {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auto-check-item.is-pass .check-icon { background: var(--success-500); color: #fff; }
+  .auto-check-item.is-fail .check-icon { background: var(--danger-500); color: #fff; }
+  .auto-check-item .check-body { flex: 1; min-width: 0; }
+  .auto-check-item .check-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .auto-check-item .check-detail {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    line-height: 1.5;
+  }
+  .auto-check-item.is-pass .check-detail { color: #0a6e4c; }
+  .auto-check-item.is-fail .check-detail { color: #9b1c1c; }
+  .auto-check-item .check-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+  }
+  .auto-check-item.is-pass .check-badge { background: #c6e9d4; color: var(--success-500); }
+  .auto-check-item.is-fail .check-badge { background: #f5c4c4; color: var(--danger-500); }
+
+  .ai-suggestion {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: linear-gradient(135deg, var(--info-50) 0%, #f3f0ff 100%);
+    border: 1px solid #d4dbff;
+    border-radius: var(--radius-md);
+  }
+  .ai-suggestion .ai-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ai-suggestion .ai-text {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .ai-suggestion .ai-text strong { color: var(--text-primary); }
+
+  .manual-rule-group { display: flex; flex-direction: column; gap: var(--space-5); }
+  .manual-rule-block { display: flex; flex-direction: column; gap: var(--space-2); }
+  .manual-rule-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .manual-rule-label .required-mark { color: var(--danger-500); }
+  .manual-rule-label .type-tag {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-hover);
+    color: var(--text-tertiary);
+  }
+  .manual-rule-options { display: flex; flex-direction: column; gap: 6px; }
+  .manual-rule-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 10px var(--space-3);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    background: var(--bg-surface);
+    transition: all .15s;
+  }
+  .manual-rule-option:hover { border-color: var(--brand-600); background: var(--brand-50); }
+  .manual-rule-option.is-checked { border-color: var(--brand-600); background: var(--brand-50); }
+  .manual-rule-option.is-trigger.is-checked { border-color: var(--danger-500); background: var(--danger-50); }
+  .manual-rule-option input { margin-top: 2px; accent-color: var(--brand-700); }
+  .manual-rule-option .opt-text { flex: 1; }
+  .manual-rule-option .opt-label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .manual-rule-option .opt-remark {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+  .manual-rule-option.is-trigger.is-checked .opt-label { color: var(--danger-500); }
+  .manual-rule-option .opt-cascade-tag {
+    flex-shrink: 0;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--danger-50);
+    color: var(--danger-500);
+    font-weight: 600;
+  }
+  .cascade-child {
+    margin-top: var(--space-3);
+    margin-left: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-left: 2px solid var(--danger-500);
+    background: var(--danger-50);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    animation: slideDown .2s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .cascade-child .manual-rule-label { color: var(--danger-500); }
+  .cascade-child .manual-rule-option { background: #fff; }
+
+  .audit-panel-body textarea.textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .audit-panel-body textarea.textarea:focus {
+    outline: none;
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 3px var(--brand-100);
+  }
+
+  /* 强制拦截确认弹窗 */
+  .confirm-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 31, 51, 0.55);
+    z-index: 1100;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-modal-overlay.open { display: flex; }
+  .confirm-modal {
+    width: 420px;
+    max-width: 92vw;
+    background: var(--bg-surface);
+    border-radius: 12px;
+    padding: var(--space-6);
+    box-shadow: 0 20px 60px rgba(13, 31, 51, 0.35);
+    text-align: center;
+  }
+  .confirm-modal .confirm-icon-wrap {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-4);
+    border-radius: 50%;
+    background: var(--danger-50);
+    color: var(--danger-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-modal h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+  }
+  .confirm-modal p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: var(--space-5);
+  }
+  .confirm-modal .confirm-warn {
+    padding: var(--space-3) var(--space-4);
+    background: var(--danger-50);
+    border-left: 3px solid var(--danger-500);
+    border-radius: 4px;
+    text-align: left;
+    font-size: 12px;
+    color: #9b1c1c;
+    margin-bottom: var(--space-5);
+    line-height: 1.6;
+  }
+  .confirm-modal .confirm-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+  }
+  .confirm-modal .confirm-actions button { min-width: 100px; }
+
+  /* ===== 历史审核记录 ===== */
+  .history-section {
+    background: var(--bg-surface);
+    margin: 0 0 8px;
+    border-bottom: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .history-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4) var(--space-6);
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+  }
+  .history-toggle:hover { background: var(--bg-hover); }
+  .history-toggle h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+  .history-toggle .history-count {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--brand-100);
+    color: var(--brand-700);
+    margin-left: 6px;
+  }
+  .history-toggle .history-arrow {
+    width: 16px;
+    height: 16px;
+    color: var(--text-tertiary);
+    transition: transform .2s;
+    flex-shrink: 0;
+  }
+  .history-toggle.is-open .history-arrow { transform: rotate(180deg); }
+  .history-body {
+    display: none;
+    padding: 0 var(--space-6) var(--space-5);
+  }
+  .history-body.is-open { display: block; }
+
+  .history-table-wrap {
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .history-table thead th {
+    text-align: left;
+    padding: 8px 12px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  .history-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-default);
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    vertical-align: top;
+  }
+  .history-table tbody tr:last-child td { border-bottom: none; }
+  .history-table tbody tr:hover td { background: var(--bg-hover); }
+  .history-table .history-conclusion-pass {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--success-50);
+    color: var(--success-500);
+  }
+  .history-table .history-conclusion-reject {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--danger-50);
+    color: var(--danger-500);
+  }
+  .history-table .history-conclusion-pending {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--bg-hover);
+    color: var(--text-tertiary);
+  }
+  .history-table .history-remark {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .history-empty {
+    text-align: center;
+    padding: var(--space-5);
+    color: var(--text-tertiary);
+    font-size: 13px;
+  }
+  .history-prev-auditor {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--warning-50);
+    color: var(--warning-500);
+    margin-left: 8px;
+  }
+
+  /* 完成提示 */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    gap: var(--space-4);
+    padding: var(--space-8);
+  }
+  .empty-state-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--success-50);
+    color: var(--success-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .empty-state h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .empty-state p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    text-align: center;
+    max-width: 400px;
+  }
+
+  .btn-lg {
+    height: 40px;
+    padding: 0 var(--space-5);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="batch-audit-shell" style="display:flex; flex-direction:column; height:100vh; overflow:hidden;">
+
+  <!-- 顶部队列栏 -->
+  <div class="queue-bar">
+    <div class="queue-info">
+      <div class="queue-info-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        审核队列
+      </div>
+      <div class="queue-info-count">
+        剩余 <strong id="remainingCount">0</strong> 个任务 ·
+        <span id="progressText">0 / 0</span>
+      </div>
+    </div>
+
+    <div class="queue-list" id="queueList">
+      <!-- 动态渲染 -->
+    </div>
+
+    <button class="btn btn-secondary btn-sm" onclick="exitBatchAudit()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      退出审核
+    </button>
+  </div>
+
+  <!-- 主区域 -->
+  <div class="batch-main" id="batchMain">
+    <!-- 左边：PAI iframe -->
+    <div class="pai-panel" id="paiPanel">
+      <div class="pai-header">
+        <div class="pai-header-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          阿里云PAI - 任务详情
+        </div>
+        <span class="tag tag-info" id="currentTaskTag" style="font-size:11px;">--</span>
+      </div>
+      <iframe class="pai-iframe" id="paiIframe" src="" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+
+    <!-- 右边：审核表单 -->
+    <div class="audit-panel" id="auditPanel">
+      <div class="audit-panel-header">
+        <div class="audit-panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          任务审核
+        </div>
+        <span class="tag" id="currentAuditStatusTag" style="font-size:11px; background:var(--bg-hover); color:var(--text-tertiary);">待审核</span>
+      </div>
+      <div class="audit-panel-body" id="auditFormBody">
+        <!-- 动态渲染 -->
+      </div>
+      <div class="audit-panel-footer">
+        <button class="btn btn-secondary" onclick="skipTask()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+          跳过
+        </button>
+        <button class="btn btn-danger" id="forceInterceptBtn" onclick="openForceInterceptModal()" style="display:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+          强制拦截
+        </button>
+        <button class="btn btn-primary btn-lg" onclick="submitAndNext()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          提交并下一个
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完成状态 -->
+  <div class="empty-state" id="emptyState" style="display:none; position:fixed; inset:68px 0 0 0; background:var(--bg-base); z-index:100;">
+    <div class="empty-state-icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+    </div>
+    <h3>审核完成</h3>
+    <p>当前批次所有任务已审核完毕。做得好！</p>
+    <button class="btn btn-primary btn-lg" onclick="window.close()">关闭工作台</button>
+  </div>
+</div>
+
+<!-- 强制拦截确认弹窗 -->
+<div class="confirm-modal-overlay" id="forceInterceptModal">
+  <div class="confirm-modal">
+    <div class="confirm-icon-wrap">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    </div>
+    <h3>确认强制拦截？</h3>
+    <p>此操作将直接终止该任务并释放所占资源，拦截后将无法恢复。</p>
+    <div class="confirm-warn">
+      <strong>请注意：</strong><br>
+      1. 强制拦截前请确保已与任务创建人沟通<br>
+      2. 拦截后任务将立即终止，数据可能丢失<br>
+      3. 此操作将被记录并纳入审核质量评估
+    </div>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" onclick="closeForceInterceptModal()">取消</button>
+      <button class="btn btn-danger" onclick="confirmForceIntercept()">确认拦截</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== 从sessionStorage读取队列（实际项目中从API获取）=====
+  let auditQueue = [];
+  let currentIndex = 0;
+  let currentAuditSelections = {};
+
+  function initQueue() {
+    const stored = sessionStorage.getItem('batchAuditQueue');
+    if (stored) {
+      auditQueue = JSON.parse(stored);
+    } else {
+      // 兜底数据，用于直接打开本页面测试
+      auditQueue = [
+        { taskId: 't-20260510001', taskName: 'yolov8-large-train-v3', auditStatus: 'pending', creator: '李明', workspace: 'cv-training', gpuCards: 128, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510001' },
+        { taskId: 't-20260510012', taskName: 'whisper-large-v3-asr', auditStatus: 'pending', creator: '刘洋', workspace: 'speech-asr', gpuCards: 256, taskStatus: '排队中', paiUrl: 'https://pai.console.aliyun.com/?workspace=speech-asr&taskId=t-20260510012' },
+        { taskId: 't-20260510015', taskName: 'llama3-70b-sft-v2', auditStatus: 'in-progress', creator: '王磊', workspace: 'nlp-llm', gpuCards: 512, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260510015' },
+        { taskId: 't-20260510008', taskName: 'stable-diffusion-xl-train', auditStatus: 'pending', creator: '陈晨', workspace: 'cv-training', gpuCards: 64, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510008' },
+        { taskId: 't-20260509033', taskName: 'bert-base-ner-finetune', auditStatus: 'in-progress', creator: '张芳', workspace: 'nlp-llm', gpuCards: 32, taskStatus: '已完成', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260509033' }
+      ];
+    }
+
+    // 按状态排序：待审核在前，审核中在后
+    auditQueue.sort((a, b) => {
+      if (a.auditStatus === 'pending' && b.auditStatus !== 'pending') return -1;
+      if (a.auditStatus !== 'pending' && b.auditStatus === 'pending') return 1;
+      return 0;
+    });
+
+    renderQueue();
+    loadTask(0);
+  }
+
+  // ===== 渲染顶部队列 =====
+  function renderQueue() {
+    const container = document.getElementById('queueList');
+    const remaining = auditQueue.filter(t => !t.done && !t.skipped).length;
+    const total = auditQueue.length;
+    const doneCount = auditQueue.filter(t => t.done).length;
+
+    document.getElementById('remainingCount').textContent = remaining;
+    document.getElementById('progressText').textContent = doneCount + ' / ' + total;
+
+    let html = '';
+    auditQueue.forEach((task, idx) => {
+      const isActive = idx === currentIndex;
+      const isDone = task.done;
+      const isSkipped = task.skipped;
+      const statusClass = isDone ? 'done' : (isSkipped ? 'skipped' : (isActive ? 'active' : ''));
+      const statusLabel = task.auditStatus === 'pending' ? '待审核' : '审核中';
+      const statusBg = task.auditStatus === 'pending' ? 'pending' : 'in-progress';
+
+      html += '<div class="queue-item ' + statusClass + '" onclick="loadTask(' + idx + ')" title="' + task.taskName + '">' +
+        '<svg class="done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+        '<div class="queue-item-name">' + task.taskName + '</div>' +
+        '<div class="queue-item-meta">' +
+          '<span class="queue-item-status ' + statusBg + '">' + statusLabel + '</span>' +
+          '<span>' + task.taskId + '</span>' +
+          '<span style="color:var(--text-tertiary);">' + task.taskStatus + '</span>' +
+        '</div>' +
+      '</div>';
+    });
+    container.innerHTML = html;
+
+    // 滚动到当前任务
+    setTimeout(() => {
+      const activeEl = container.querySelector('.queue-item.active');
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }, 50);
+  }
+
+  // ===== 加载指定任务 =====
+  function loadTask(index) {
+    if (index < 0 || index >= auditQueue.length) return;
+
+    currentIndex = index;
+    currentAuditSelections = {};
+    const task = auditQueue[index];
+
+    // 更新队列高亮
+    renderQueue();
+
+    // 更新PAI iframe
+    document.getElementById('currentTaskTag').textContent = task.taskName;
+    const iframe = document.getElementById('paiIframe');
+    iframe.src = task.paiUrl;
+
+    // 更新审核状态标签
+    const statusTag = document.getElementById('currentAuditStatusTag');
+    if (task.auditStatus === 'pending') {
+      statusTag.textContent = '待审核';
+      statusTag.style.cssText = 'font-size:11px; background:var(--bg-hover); color:var(--text-tertiary);';
+    } else {
+      statusTag.textContent = '审核中';
+      statusTag.style.cssText = 'font-size:11px; background:var(--warning-50); color:var(--warning-500);';
+    }
+
+    // 重置强制拦截按钮
+    document.getElementById('forceInterceptBtn').style.display = 'none';
+
+    // 渲染审核表单
+    renderAuditForm(task);
+  }
+
+  // ===== 渲染审核表单 =====
+  function renderAuditForm(task) {
+    const container = document.getElementById('auditFormBody');
+    const meta = taskMetaData[task.taskId] || { creator: task.creator, status: task.taskStatus, statusClass: getStatusClass(task.taskStatus), gpuCards: task.gpuCards, workspace: task.workspace };
+
+    let html = '';
+
+    // 任务信息
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>任务信息</h3></div>' +
+      '<div class="info-grid">' +
+        '<div class="info-item"><div class="info-label">任务名称</div><div class="info-value">' + task.taskName + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务ID</div><div class="info-value">' + task.taskId + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务创建人</div><div class="info-value">' + meta.creator + '</div></div>' +
+        '<div class="info-item"><div class="info-label">任务状态</div><div class="info-value"><span class="status-text ' + meta.statusClass + '">' + meta.status + '</span></div></div>' +
+        '<div class="info-item"><div class="info-label">工作空间</div><div class="info-value">' + meta.workspace + '</div></div>' +
+        '<div class="info-item"><div class="info-label">GPU卡数</div><div class="info-value">' + meta.gpuCards + '</div></div>' +
+      '</div>' +
+    '</div>';
+
+    // 历史审核记录
+    const history = auditHistoryData[task.taskId] || [];
+    const historyHtml = renderAuditHistory(history, task.auditStatus);
+    html += historyHtml;
+
+    // 自动化检查
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>自动化检查</h3><span class="section-hint">由管理员配置的脚本自动判定</span></div>' +
+      '<div class="auto-check-list" id="autoCheckList"></div>' +
+    '</div>';
+
+    // AI 建议
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>AI 审核建议</h3></div>' +
+      '<div class="ai-suggestion">' +
+        '<div class="ai-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg></div>' +
+        '<div class="ai-text" id="aiSuggestionText">正在分析自动化检查结果...</div>' +
+      '</div>' +
+    '</div>';
+
+    // 人工审核规则
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>人工审核规则</h3><span class="section-hint">按管理员配置填写</span></div>' +
+      '<div class="manual-rule-group" id="manualRuleGroup"></div>' +
+    '</div>';
+
+    // 审核备注
+    html += '<div class="audit-section">' +
+      '<div class="audit-section-header"><h3>审核备注</h3><span class="section-hint">可选</span></div>' +
+      '<textarea class="textarea" id="drawerRemark" placeholder="填写审核备注（可选）..."></textarea>' +
+    '</div>';
+
+    container.innerHTML = html;
+
+    // 渲染自动化检查
+    renderAutoChecks(task.taskId);
+    document.getElementById('aiSuggestionText').innerHTML = getAISuggestion(task.taskId);
+    renderManualRules();
+  }
+
+  // ===== 渲染历史审核记录 =====
+  function renderAuditHistory(records, auditStatus) {
+    const hasHistory = records && records.length > 0;
+    const count = hasHistory ? records.length : 0;
+    const isReAudit = auditStatus === 'in-progress' && hasHistory;
+
+    let titleHtml = '历史审核记录';
+    if (isReAudit) {
+      const lastAuditor = records[records.length - 1].auditor;
+      titleHtml += '<span class="history-prev-auditor">' +
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>' +
+        '此前由 ' + lastAuditor + ' 审核</span>';
+    }
+
+    let bodyHtml = '';
+    if (!hasHistory) {
+      bodyHtml = '<div class="history-empty">暂无历史审核记录</div>';
+    } else {
+      bodyHtml = '<div class="history-table-wrap">' +
+        '<table class="history-table">' +
+          '<thead><tr>' +
+            '<th>审核人</th>' +
+            '<th>审核时状态</th>' +
+            '<th>问题分类</th>' +
+            '<th>审核结论</th>' +
+            '<th>审核时间</th>' +
+          '</tr></thead>' +
+          '<tbody>' +
+            records.map((record, idx) => {
+              const conclusionClass = record.conclusion.includes('通过') ? 'history-conclusion-pass' :
+                (record.conclusion.includes('拦截') ? 'history-conclusion-reject' : 'history-conclusion-pending');
+              const isLatest = idx === records.length - 1;
+              return '<tr>' +
+                '<td>' +
+                  '<div style="font-weight:600;font-size:12px;">' + record.auditor + '</div>' +
+                  (isLatest ? '<div style="font-size:10px;color:var(--warning-500);margin-top:2px;">最新记录</div>' : '') +
+                '</td>' +
+                '<td>' + record.status + '</td>' +
+                '<td>' + record.qualification + '</td>' +
+                '<td><span class="' + conclusionClass + '">' + record.conclusion + '</span></td>' +
+                '<td style="white-space:nowrap;">' + record.auditTime + '</td>' +
+              '</tr>' +
+              (record.remark ? '<tr><td colspan="5" style="padding-top:0;background:var(--bg-hover);">' +
+                '<div class="history-remark"><strong>备注：</strong>' + record.remark + '</div>' +
+              '</td></tr>' : '');
+            }).join('') +
+          '</tbody>' +
+        '</table>' +
+      '</div>';
+    }
+
+    return '<div class="history-section">' +
+      '<div class="history-toggle" id="historyToggle" onclick="toggleHistory()">' +
+        '<h3>' + titleHtml + '</h3>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          (count > 0 ? '<span class="history-count">' + count + ' 条</span>' : '') +
+          '<svg class="history-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+        '</div>' +
+      '</div>' +
+      '<div class="history-body" id="historyBody">' + bodyHtml + '</div>' +
+    '</div>';
+  }
+
+  function toggleHistory() {
+    const toggle = document.getElementById('historyToggle');
+    const body = document.getElementById('historyBody');
+    if (!toggle || !body) return;
+    const isOpen = toggle.classList.contains('is-open');
+    if (isOpen) {
+      toggle.classList.remove('is-open');
+      body.classList.remove('is-open');
+    } else {
+      toggle.classList.add('is-open');
+      body.classList.add('is-open');
+    }
+  }
+
+  function getStatusClass(status) {
+    const map = { '运行中': 'running', '排队中': 'queued', '已完成': 'completed', '已失败': 'failed' };
+    return map[status] || '';
+  }
+
+  // ===== 提交并下一个 =====
+  function submitAndNext() {
+    // 校验必填项
+    for (const rule of auditRuleConfig.manualRules) {
+      const selected = currentAuditSelections[rule.id] || [];
+      if (rule.required && selected.length === 0) {
+        alert('请选择「' + rule.label + '」');
+        return;
+      }
+      if (rule.cascade && selected.includes(rule.cascade.trigger)) {
+        for (const field of rule.cascade.fields) {
+          const cascadeSelected = currentAuditSelections[field.id] || [];
+          if (field.required && cascadeSelected.length === 0) {
+            alert('请选择「' + field.label + '」');
+            return;
+          }
+        }
+      }
+    }
+
+    // 标记当前任务为已完成
+    auditQueue[currentIndex].done = true;
+    auditQueue[currentIndex].skipped = false;
+
+    // 查找下一个未完成的任务
+    const nextIndex = findNextTask(currentIndex);
+    if (nextIndex === -1) {
+      // 全部完成
+      renderQueue();
+      document.getElementById('batchMain').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'flex';
+      return;
+    }
+
+    loadTask(nextIndex);
+  }
+
+  // ===== 跳过当前任务 =====
+  function skipTask() {
+    auditQueue[currentIndex].skipped = true;
+    auditQueue[currentIndex].done = false;
+
+    const nextIndex = findNextTask(currentIndex);
+    if (nextIndex === -1) {
+      renderQueue();
+      // 检查是否还有未跳过的任务
+      const hasRemaining = auditQueue.some(t => !t.done);
+      if (!hasRemaining) {
+        document.getElementById('batchMain').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'flex';
+      } else {
+        // 全部都被跳过了，提示用户
+        alert('当前所有任务均已跳过，请点击队列中的任务手动审核。');
+      }
+      return;
+    }
+
+    loadTask(nextIndex);
+  }
+
+  // 查找下一个未完成的任务（跳过已完成的）
+  function findNextTask(fromIndex) {
+    // 先从fromIndex后面找
+    for (let i = fromIndex + 1; i < auditQueue.length; i++) {
+      if (!auditQueue[i].done) return i;
+    }
+    // 再从头开始找
+    for (let i = 0; i < fromIndex; i++) {
+      if (!auditQueue[i].done) return i;
+    }
+    // 只剩自己了且自己没完成
+    if (!auditQueue[fromIndex].done) return fromIndex;
+    return -1;
+  }
+
+  // ===== 退出审核 =====
+  function exitBatchAudit() {
+    const hasPending = auditQueue.some(t => !t.done && !t.skipped);
+    if (hasPending) {
+      if (!confirm('还有未审核的任务，确定要退出吗？')) return;
+    }
+    window.close();
+  }
+
+  // ===== 强制拦截弹窗 =====
+  function openForceInterceptModal() {
+    document.getElementById('forceInterceptModal').classList.add('open');
+  }
+  function closeForceInterceptModal() {
+    document.getElementById('forceInterceptModal').classList.remove('open');
+  }
+  function confirmForceIntercept() {
+    currentAuditSelections.forceIntercept = true;
+    closeForceInterceptModal();
+    submitAndNext();
+  }
+  document.getElementById('forceInterceptModal').addEventListener('click', function(e) {
+    if (e.target === this) closeForceInterceptModal();
+  });
+
+  // ===== 审核规则配置（与审核任务页一致）=====
+  const auditRuleConfig = {
+    autoRules: [
+      { id: 'name_check', name: '任务名称符合命名规范', description: '检查任务名称是否包含版本号和模型类型标识' },
+      { id: 'resource_match', name: '资源申请量与实际需求匹配', description: '对比历史同类任务的资源使用量评估' },
+      { id: 'runtime_check', name: '运行时长在合理范围内', description: '检查运行时长是否超过同类任务均值±2σ' },
+      { id: 'duplicate_check', name: '未检测到重复提交', description: '检查7天内是否有相同参数的任务在运行' },
+      { id: 'quota_check', name: '工作空间配额未超限', description: '检查工作空间GPU配额使用率是否<90%' },
+      { id: 'gpu_util', name: 'GPU利用率趋势正常', description: '检查GPU平均利用率是否≥70%' }
+    ],
+    manualRules: [
+      {
+        id: 'qualification',
+        label: '问题分类',
+        type: 'single',
+        required: true,
+        options: [
+          { value: 'restart', label: '重启次数大于3次', remark: '任务异常重启频繁，可能存在环境问题' },
+          { value: 'duplicate', label: '存在重复任务', remark: '检测到相似参数任务在运行' },
+          { value: 'hung', label: '任务hung住', remark: '任务无响应超过1小时' },
+          { value: 'valid', label: '有效任务', remark: '任务运行正常，无异常指标' },
+          { value: 'gpu_low', label: '训练任务GPU利用率低于70%', remark: '资源使用效率偏低，建议优化' }
+        ]
+      },
+      {
+        id: 'conclusion',
+        label: '审核结论',
+        type: 'single',
+        required: true,
+        options: [
+          { value: 'pass', label: '有效任务，审核通过', remark: '任务符合规范，允许继续运行' },
+          { value: 'intercept', label: '异常任务，审核拦截', remark: '任务存在问题，建议终止并优化后重新提交', trigger: true }
+        ],
+        cascade: {
+          trigger: 'intercept',
+          fields: [
+            {
+              id: 'intercept_items',
+              label: '拦截项',
+              type: 'multiple',
+              required: true,
+              options: [
+                { value: 'exp_3', label: '同一任务的大于256卡的对比实验不超过3组' },
+                { value: 'no_dup_pool', label: '同一任务不得向多个资源池重复提交' },
+                { value: 'version_1', label: '预加载权重、数据、代码均不变的情况下只允许1组发版任务' },
+                { value: 'queue_10d', label: '排队时长超过10天' },
+                { value: 'runtime_3d', label: '实验任务运行时间超过3天，发版任务运行超过6天' },
+                { value: 'gpu_70', label: 'GPU利用率低于70%的训练任务' },
+                { value: 'restart_3', label: '重启超过3次' },
+                { value: 'loss_nan', label: '运行超过约80000步后loss震荡（激增、不下降、loss为NAN）' },
+                { value: 'fail_3', label: '历史任务连续失败超过3次' }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  };
+
+  const taskMetaData = {
+    't-20260510001': { creator: '李明', status: '运行中', statusClass: 'running', gpuCards: 128, workspace: 'cv-training' },
+    't-20260509018': { creator: '赵强', status: '已完成', statusClass: 'completed', gpuCards: 512, workspace: 'cv-training' },
+    't-20260510012': { creator: '刘洋', status: '排队中', statusClass: 'queued', gpuCards: 256, workspace: 'speech-asr' },
+    't-20260508042': { creator: '陈晨', status: '已完成', statusClass: 'completed', gpuCards: 64, workspace: 'cv-training' },
+    't-20260510015': { creator: '王磊', status: '运行中', statusClass: 'running', gpuCards: 512, workspace: 'nlp-llm' },
+    't-20260510008': { creator: '陈晨', status: '运行中', statusClass: 'running', gpuCards: 64, workspace: 'cv-training' },
+    't-20260509033': { creator: '张芳', status: '已完成', statusClass: 'completed', gpuCards: 32, workspace: 'nlp-llm' }
+  };
+
+  // ===== 历史审核记录（每个任务之前的审核记录）=====
+  const auditHistoryData = {
+    // 待审核 - 无历史记录
+    't-20260510001': [],
+    't-20260510012': [],
+    't-20260510008': [],
+    // 审核中 - 有历史记录（之前被其他人审过）
+    't-20260510015': [
+      {
+        auditor: '李明',
+        auditorId: 'u-003',
+        status: '运行中',
+        qualification: '训练任务GPU利用率低于70%',
+        conclusion: '异常任务，审核拦截',
+        auditTime: '2026-05-10 14:30',
+        remark: 'GPU利用率仅45%，建议优化算法或减少资源配额后重新提交。',
+        interceptItems: ['GPU利用率低于70%的训练任务']
+      },
+      {
+        auditor: '王芳',
+        auditorId: 'u-004',
+        status: '运行中',
+        qualification: '重启次数大于3次',
+        conclusion: '异常任务，审核拦截',
+        auditTime: '2026-05-10 16:00',
+        remark: '已重启5次，存在环境问题，建议排查后重新提交。',
+        interceptItems: ['重启超过3次']
+      }
+    ],
+    't-20260509033': [
+      {
+        auditor: '张伟',
+        auditorId: 'u-001',
+        status: '运行中',
+        qualification: '有效任务',
+        conclusion: '有效任务，审核通过',
+        auditTime: '2026-05-09 09:15',
+        remark: '首次审核通过，资源使用合理。',
+        interceptItems: []
+      },
+      {
+        auditor: '刘洋',
+        auditorId: 'u-002',
+        status: '运行中',
+        qualification: '训练任务GPU利用率低于70%',
+        conclusion: '异常任务，审核拦截',
+        auditTime: '2026-05-09 14:20',
+        remark: 'GPU利用率波动较大，最低降至55%，建议优化。',
+        interceptItems: ['GPU利用率低于70%的训练任务']
+      }
+    ]
+  };
+
+  const autoCheckResults = {
+    't-20260510001': [
+      { id: 'name_check', pass: true, detail: '名称包含模型类型(yolov8)和版本(v3)' },
+      { id: 'resource_match', pass: true, detail: '128卡申请量与同类训练任务均值(110卡)接近' },
+      { id: 'runtime_check', pass: null, detail: '任务运行中，时长待观察' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到7天内重复提交' },
+      { id: 'quota_check', pass: null, detail: '当前配额使用率78%，待持续监控' },
+      { id: 'gpu_util', pass: null, detail: '当前利用率82%，趋势正常' }
+    ],
+    't-20260510012': [
+      { id: 'name_check', pass: true, detail: '名称包含模型版本信息' },
+      { id: 'resource_match', pass: true, detail: '256卡与语音识别大模型训练需求匹配' },
+      { id: 'runtime_check', pass: null, detail: '任务排队中，尚未开始运行' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率42%，未超限' },
+      { id: 'gpu_util', pass: null, detail: '任务排队中，利用率待观察' }
+    ],
+    't-20260510015': [
+      { id: 'name_check', pass: true, detail: '名称规范，包含模型和版本信息' },
+      { id: 'resource_match', pass: false, detail: '512卡申请量远超同类均值(200卡)' },
+      { id: 'runtime_check', pass: null, detail: '任务运行中，已运行18小时' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率65%，未超限' },
+      { id: 'gpu_util', pass: null, detail: '当前利用率76%，趋势正常' }
+    ],
+    't-20260510008': [
+      { id: 'name_check', pass: true, detail: '名称规范，包含模型类型和版本' },
+      { id: 'resource_match', pass: true, detail: '64卡与图像生成任务需求匹配' },
+      { id: 'runtime_check', pass: true, detail: '运行12小时，在合理范围内' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率30%，未超限' },
+      { id: 'gpu_util', pass: true, detail: '平均GPU利用率85%，资源使用良好' }
+    ],
+    't-20260509033': [
+      { id: 'name_check', pass: true, detail: '名称规范' },
+      { id: 'resource_match', pass: true, detail: '32卡与NER微调任务需求匹配' },
+      { id: 'runtime_check', pass: true, detail: '运行6小时，在合理范围内' },
+      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
+      { id: 'quota_check', pass: true, detail: '配额使用率25%，未超限' },
+      { id: 'gpu_util', pass: true, detail: '平均GPU利用率92%，资源使用优秀' }
+    ]
+  };
+
+  function getAISuggestion(taskId) {
+    const results = autoCheckResults[taskId] || [];
+    const fails = results.filter(r => r.pass === false);
+    const pendings = results.filter(r => r.pass === null);
+    if (fails.length === 0) {
+      if (pendings.length > 0) {
+        return '自动化检查<b>无明确违规项</b>，但有 ' + pendings.length + ' 项指标仍在观察中。建议关注运行时长和GPU利用率趋势，确认资源使用是否合理。';
+      }
+      return '自动化检查<b>全部通过</b>，任务运行指标正常。建议快速确认人工审核项后给予通过。';
+    }
+    const failNames = fails.map(f => auditRuleConfig.autoRules.find(r => r.id === f.id)?.name || f.id);
+    return '检测到 <b>' + fails.length + ' 项自动化检查未通过</b>：' + failNames.join('、') + '。建议逐项核实，重点关注资源匹配度和运行时长是否超限。';
+  }
+
+  function renderAutoChecks(taskId) {
+    const results = autoCheckResults[taskId] || [];
+    const container = document.getElementById('autoCheckList');
+    if (!container) return;
+    container.innerHTML = results.map(result => {
+      const rule = auditRuleConfig.autoRules.find(r => r.id === result.id) || { name: result.id, description: '' };
+      const isPass = result.pass === true;
+      const isFail = result.pass === false;
+      const passClass = isPass ? 'is-pass' : (isFail ? 'is-fail' : '');
+      const badgeText = isPass ? '通过' : (isFail ? '不通过' : '观察中');
+      const iconSvg = isPass
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+        : (isFail
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>');
+
+      return '<div class="auto-check-item ' + passClass + '">' +
+        '<div class="check-icon">' + iconSvg + '</div>' +
+        '<div class="check-body">' +
+          '<div class="check-name">' + rule.name + '</div>' +
+          '<div class="check-detail">' + (result.detail || rule.description) + '</div>' +
+        '</div>' +
+        '<div class="check-badge">' + badgeText + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderManualRules() {
+    const container = document.getElementById('manualRuleGroup');
+    if (!container) return;
+    container.innerHTML = '';
+    auditRuleConfig.manualRules.forEach(rule => {
+      const block = document.createElement('div');
+      block.className = 'manual-rule-block';
+      block.dataset.ruleId = rule.id;
+
+      const label = document.createElement('div');
+      label.className = 'manual-rule-label';
+      label.innerHTML = rule.label + (rule.required ? '<span class="required-mark">*</span>' : '') +
+        '<span class="type-tag">' + (rule.type === 'single' ? '单选' : '多选') + '</span>';
+      block.appendChild(label);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'manual-rule-options';
+
+      rule.options.forEach(opt => {
+        const optionEl = document.createElement('label');
+        optionEl.className = 'manual-rule-option';
+        optionEl.dataset.value = opt.value;
+
+        const inputType = rule.type === 'single' ? 'radio' : 'checkbox';
+        const inputName = rule.type === 'single' ? 'manual_' + rule.id : '';
+        optionEl.innerHTML =
+          '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
+          '<div class="opt-text">' +
+            '<div class="opt-label">' + opt.label + '</div>' +
+            (opt.remark ? '<div class="opt-remark">' + opt.remark + '</div>' : '') +
+          '</div>' +
+          (opt.trigger ? '<span class="opt-cascade-tag">触发拦截</span>' : '');
+
+        optionEl.addEventListener('click', function(e) {
+          if (e.target.tagName === 'INPUT') {
+            setTimeout(() => handleManualRuleChange(rule, block), 0);
+          }
+        });
+
+        optionsWrap.appendChild(optionEl);
+      });
+
+      block.appendChild(optionsWrap);
+      container.appendChild(block);
+
+      if (rule.cascade) {
+        const cascadeContainer = document.createElement('div');
+        cascadeContainer.className = 'cascade-container';
+        cascadeContainer.style.display = 'none';
+        block.appendChild(cascadeContainer);
+      }
+    });
+  }
+
+  function handleManualRuleChange(rule, block) {
+    const inputs = block.querySelectorAll('input');
+    const selectedValues = Array.from(inputs).filter(i => i.checked).map(i => i.value);
+    currentAuditSelections[rule.id] = selectedValues;
+
+    block.querySelectorAll('.manual-rule-option').forEach(opt => {
+      const input = opt.querySelector('input');
+      opt.classList.toggle('is-checked', input.checked);
+    });
+
+    if (rule.cascade && rule.cascade.trigger) {
+      const isTriggered = selectedValues.includes(rule.cascade.trigger);
+      const cascadeContainer = block.querySelector('.cascade-container');
+
+      if (isTriggered) {
+        cascadeContainer.style.display = 'block';
+        renderCascadeFields(rule.cascade.fields, cascadeContainer);
+        document.getElementById('forceInterceptBtn').style.display = 'inline-flex';
+      } else {
+        cascadeContainer.style.display = 'none';
+        cascadeContainer.innerHTML = '';
+        const conclusionSelected = currentAuditSelections['conclusion'] || [];
+        const hasIntercept = conclusionSelected.includes('intercept');
+        document.getElementById('forceInterceptBtn').style.display = hasIntercept ? 'inline-flex' : 'none';
+      }
+    }
+  }
+
+  function renderCascadeFields(fields, container) {
+    container.innerHTML = '';
+    fields.forEach(field => {
+      const childBlock = document.createElement('div');
+      childBlock.className = 'cascade-child';
+      childBlock.dataset.ruleId = field.id;
+
+      const label = document.createElement('div');
+      label.className = 'manual-rule-label';
+      label.innerHTML = field.label + (field.required ? '<span class="required-mark">*</span>' : '') +
+        '<span class="type-tag">' + (field.type === 'single' ? '单选' : '多选') + '</span>';
+      childBlock.appendChild(label);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'manual-rule-options';
+
+      field.options.forEach(opt => {
+        const optionEl = document.createElement('label');
+        optionEl.className = 'manual-rule-option';
+        optionEl.dataset.value = opt.value;
+
+        const inputType = field.type === 'single' ? 'radio' : 'checkbox';
+        const inputName = field.type === 'single' ? 'cascade_' + field.id : '';
+        optionEl.innerHTML =
+          '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
+          '<div class="opt-text">' +
+            '<div class="opt-label">' + opt.label + '</div>' +
+            (opt.remark ? '<div class="opt-remark">' + opt.remark + '</div>' : '') +
+          '</div>';
+
+        optionEl.addEventListener('click', function(e) {
+          if (e.target.tagName === 'INPUT') {
+            setTimeout(() => {
+              const inputs = childBlock.querySelectorAll('input');
+              const selected = Array.from(inputs).filter(i => i.checked).map(i => i.value);
+              currentAuditSelections[field.id] = selected;
+
+              childBlock.querySelectorAll('.manual-rule-option').forEach(o => {
+                const inp = o.querySelector('input');
+                o.classList.toggle('is-checked', inp.checked);
+              });
+            }, 0);
+          }
+        });
+
+        optionsWrap.appendChild(optionEl);
+      });
+
+      childBlock.appendChild(optionsWrap);
+      container.appendChild(childBlock);
+    });
+  }
+
+  // ===== 键盘快捷键 =====
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeForceInterceptModal();
+    }
+    // Ctrl+Enter 提交
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      submitAndNext();
+    }
+  });
+
+  // ===== 初始化 =====
+  initQueue();
+</script>
+</body>
+</html>

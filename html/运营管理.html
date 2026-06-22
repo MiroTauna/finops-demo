@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运营管理 - 任务审核系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { margin: 0; padding: var(--space-8); }
+</style>
+</head>
+<body>
+
+<div class="section-title">运营管理</div>
+<div class="grafana-placeholder">
+  <i data-lucide="bar-chart-3" style="width:64px;height:64px;"></i>
+  <div style="font-size:18px; font-weight:600; color:var(--text-secondary);">Grafana 看板嵌入区域</div>
+  <div style="font-size:13px; color:var(--text-tertiary);">调度率 / 排队任务数量 / 运行任务数量</div>
+  <div style="margin-top:var(--space-4);">
+    <button class="btn btn-secondary">在新窗口打开 Grafana</button>
+  </div>
+</div>
+
+<script>
+  lucide.createIcons();
+</script>
+</body>
+</html>

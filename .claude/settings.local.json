@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp d:/claudeprojects/finops-demo/html/审核规则.html d:/claudeprojects/finops-demo/html/审核规则.html.bak)",
+      "Bash(cd /d d:\\\\claudeprojects\\\\finops-demo)",
+      "Bash(python3 -c \"print\\('ok'\\)\")",
+      "Bash(python -c \"print\\('ok'\\)\")",
+      "Bash(node d:/claudeprojects/finops-demo/do_replace.js)",
+      "Bash(node --check d:/claudeprojects/finops-demo/html/审核规则.html)",
+      "Bash(node -e ' *)",
+      "Bash(node --check d:/claudeprojects/finops-demo/temp_check.js)",
+      "Read(//d/d/claudeprojects/**)"
+    ],
+    "additionalDirectories": [
+      "d:\\claudeprojects\\finops-demo\\html"
+    ]
+  }
+}

@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>审核规则配置</title>
+<style>
+  :root {
+    --primary-50: #eff6ff; --primary-100: #dbeafe; --primary-200: #bfdbfe;
+    --primary-500: #3b82f6; --primary-600: #2563eb; --primary-700: #1d4ed8;
+    --success-50: #f0fdf4; --success-100: #dcfce7; --success-500: #22c55e; --success-600: #16a34a;
+    --danger-50: #fef2f2; --danger-100: #fee2e2; --danger-500: #ef4444; --danger-600: #dc2626;
+    --warning-50: #fffbeb; --warning-500: #f59e0b; --warning-600: #d97706;
+    --neutral-50: #f8fafc; --neutral-100: #f1f5f9; --neutral-200: #e2e8f0;
+    --neutral-300: #cbd5e1; --neutral-400: #94a3b8; --neutral-500: #64748b;
+    --neutral-600: #475569; --neutral-700: #334155; --neutral-800: #1e293b; --neutral-900: #0f172a;
+    --text-primary: #1e293b; --text-secondary: #475569; --text-tertiary: #94a3b8;
+    --border-default: #e2e8f0; --border-light: #f1f5f9;
+    --bg-white: #ffffff; --bg-page: #f8fafc;
+    --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg-page); color: var(--text-primary); font-size: 14px;
+    line-height: 1.5; padding: var(--space-8); min-height: 100vh;
+  }
+
+  .page-header { margin-bottom: var(--space-8); }
+  .page-title { font-size: 20px; font-weight: 700; margin-bottom: var(--space-2); }
+  .page-desc { font-size: 13px; color: var(--text-secondary); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: 13px;
+    font-weight: 500; font-family: inherit; cursor: pointer; transition: all 0.2s;
+    border: 1px solid transparent; outline: none; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary-600); color: white; border-color: var(--primary-600); }
+  .btn-primary:hover { background: var(--primary-700); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-default); }
+  .btn-ghost:hover { background: var(--neutral-50); color: var(--text-primary); }
+  .btn-danger { background: transparent; color: var(--danger-500); border-color: transparent; }
+  .btn-danger:hover { background: var(--danger-50); }
+  .btn-sm { padding: var(--space-1) var(--space-3); font-size: 12px; }
+  .btn-icon { padding: var(--space-2); width: 32px; height: 32px; }
+
+  /* ===== 切换Tab ===== */
+  .tab-container { margin-bottom: var(--space-6); }
+  .tab-list {
+    display: flex; background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); overflow: hidden;
+  }
+  .tab-button {
+    flex: 1; padding: var(--space-4) var(--space-5); border: none; background: var(--bg-white);
+    color: var(--text-secondary); font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; border-right: 1px solid var(--border-default);
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  }
+  .tab-button:last-child { border-right: none; }
+  .tab-button:hover { background: var(--neutral-50); color: var(--text-primary); }
+  .tab-button.is-active { background: var(--primary-50); color: var(--primary-600); }
+  .tab-button svg { width: 18px; height: 18px; }
+  .tab-content { display: none; }
+  .tab-content.is-active { display: block; }
+
+  /* ===== 人工审核规则（保留原有样式） ===== */
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: var(--space-5); padding: var(--space-4) var(--space-5);
+    background: var(--bg-white); border: 1px solid var(--border-default); border-radius: var(--radius-lg);
+  }
+  .toolbar-left { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-secondary); }
+  .toolbar-left .count { font-weight: 600; color: var(--primary-600); }
+
+  .rule-list { display: flex; flex-direction: column; gap: var(--space-4); }
+
+  .rule-card {
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); transition: all 0.2s; position: relative;
+  }
+  .rule-card:hover { border-color: var(--primary-300); box-shadow: var(--shadow-md); }
+  .rule-card.is-editing { border-color: var(--primary-500); box-shadow: var(--shadow-lg); }
+  .rule-card.is-child { margin-left: 48px; position: relative; }
+  .rule-card.is-child::before {
+    content: ''; position: absolute; left: -32px; top: -16px;
+    width: 2px; height: calc(50% + 16px); background: var(--primary-200);
+  }
+  .rule-card.is-child::after {
+    content: ''; position: absolute; left: -32px; top: 50%;
+    width: 24px; height: 2px; background: var(--primary-200); border-radius: 0 2px 2px 0;
+  }
+  .cascade-badge {
+    position: absolute; left: -28px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px; background: var(--primary-500); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; z-index: 2;
+  }
+  .rule-card-header {
+    display: flex; align-items: flex-start; gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+  }
+  .rule-number {
+    flex-shrink: 0; width: 28px; height: 28px; display: flex;
+    align-items: center; justify-content: center; background: var(--primary-50);
+    color: var(--primary-600); font-weight: 700; font-size: 13px;
+    border-radius: var(--radius-md); margin-top: 2px;
+  }
+  .rule-body { flex: 1; min-width: 0; }
+  .rule-title-row {
+    display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap;
+  }
+  .rule-title { font-size: 16px; font-weight: 700; color: var(--text-primary); line-height: 1.4; }
+  .rule-type-tag {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 2px var(--space-3); border-radius: var(--radius-sm); font-size: 12px;
+    font-weight: 500; border: 1px solid transparent;
+  }
+  .tag-radio { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-100); }
+  .tag-checkbox { background: var(--success-50); color: var(--success-600); border-color: #bbf7d0; }
+  .options-list { display: flex; flex-direction: column; gap: var(--space-2); }
+  .option-item {
+    display: flex; align-items: flex-start; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4); background: var(--neutral-50);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md); transition: all 0.2s;
+  }
+  .option-item:hover { border-color: var(--primary-300); background: var(--primary-50); }
+  .option-item.is-trigger { border-color: var(--danger-200); background: var(--danger-50); }
+  .option-icon { flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; color: var(--text-tertiary); }
+  .option-item.is-trigger .option-icon { color: var(--danger-500); }
+  .option-content { flex: 1; min-width: 0; }
+  .option-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .option-remark { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+  .option-cascade-tag {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 2px var(--space-2); background: var(--danger-500); color: white;
+    border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+    margin-left: auto; align-self: center;
+  }
+  .cascade-info {
+    display: flex; align-items: center; gap: var(--space-2);
+    margin-top: var(--space-3); padding: var(--space-2) var(--space-3);
+    background: var(--primary-50); border: 1px dashed var(--primary-200);
+    border-radius: var(--radius-md); font-size: 12px; color: var(--primary-600);
+  }
+  .rule-actions {
+    flex-shrink: 0; display: flex; gap: var(--space-1);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .rule-card:hover .rule-actions { opacity: 1; }
+  .rule-edit-form {
+    padding: 0 var(--space-6) var(--space-6);
+    border-top: 1px solid var(--border-light); margin-top: var(--space-2); padding-top: var(--space-5);
+  }
+  .form-section { margin-bottom: var(--space-5); }
+  .form-label {
+    display: block; font-size: 13px; font-weight: 600; color: var(--text-primary);
+    margin-bottom: var(--space-2);
+  }
+  .form-label .required { color: var(--danger-500); margin-left: 2px; }
+  .form-hint { font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-3); }
+  .input, .textarea, .select {
+    width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); font-size: 14px; font-family: inherit;
+    color: var(--text-primary); background: var(--bg-white); transition: all 0.2s; outline: none;
+  }
+  .input:focus, .textarea:focus, .select:focus {
+    border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50);
+  }
+  .textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .options-editor { display: flex; flex-direction: column; gap: var(--space-2); }
+  .option-edit-row {
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); background: var(--bg-white); transition: all 0.2s;
+  }
+  .option-edit-main { display: flex; align-items: center; gap: var(--space-2); }
+  .option-edit-main .input { flex: 1; }
+  .form-actions { display: flex; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-light); }
+  .empty-state { text-align: center; padding: var(--space-10); color: var(--text-tertiary); }
+  .category-selector { display: flex; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .category-option {
+    flex: 1; padding: var(--space-4); border: 2px solid var(--border-default);
+    border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s;
+  }
+  .type-selector { display: flex; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .type-option {
+    flex: 1; padding: var(--space-4); border: 2px solid var(--border-default);
+    border-radius: var(--radius-md); cursor: pointer; text-align: center; transition: all 0.2s;
+  }
+  .divider { height: 1px; background: var(--border-default); margin: var(--space-6) 0; }
+  .history-section { margin-top: var(--space-10); }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5); }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .history-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .history-item {
+    display: flex; align-items: center; gap: var(--space-4);
+    padding: var(--space-4) var(--space-5); background: var(--bg-white);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  }
+  .history-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--primary-50);
+    color: var(--primary-600); display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 14px; flex-shrink: 0;
+  }
+  .history-content { flex: 1; min-width: 0; }
+  .history-action { font-size: 14px; margin-bottom: 2px; }
+  .history-action strong { color: var(--primary-600); }
+  .history-meta { font-size: 12px; color: var(--text-tertiary); }
+  .history-time { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+
+  /* ===== 自动化规则卡片 ===== */
+  .auto-section-title {
+    font-size: 15px; font-weight: 700; color: var(--text-primary);
+    margin-bottom: var(--space-4); display: flex; align-items: center; gap: var(--space-2);
+  }
+  .auto-rule-card {
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); transition: all 0.2s; margin-bottom: var(--space-4);
+    overflow: hidden;
+  }
+  .auto-rule-card:hover { border-color: var(--primary-300); box-shadow: var(--shadow-md); }
+  .auto-rule-card.is-editing { border-color: var(--primary-500); box-shadow: var(--shadow-lg); }
+
+  .auto-rule-header {
+    display: flex; align-items: center; gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    cursor: pointer; user-select: none;
+  }
+  .auto-rule-toggle {
+    flex-shrink: 0; width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary); transition: transform 0.2s;
+  }
+  .auto-rule-toggle.is-expanded { transform: rotate(90deg); }
+  .auto-rule-icon {
+    flex-shrink: 0; width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
+    color: white; border-radius: var(--radius-md); font-size: 16px;
+  }
+  .auto-rule-title-box { flex: 1; min-width: 0; }
+  .auto-rule-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .auto-rule-meta {
+    font-size: 12px; color: var(--text-tertiary); margin-top: 2px;
+  }
+  .auto-rule-switches {
+    flex-shrink: 0; display: flex; align-items: center; gap: var(--space-5);
+  }
+  .switch-box {
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  }
+  .switch-label {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  }
+  .switch-track {
+    width: 44px; height: 24px; border-radius: 12px;
+    background: var(--neutral-200); position: relative; cursor: pointer;
+    transition: background 0.2s; border: none; outline: none; padding: 0;
+  }
+  .switch-track.is-on { background: var(--success-500); }
+  .switch-track.is-on.alert-on { background: var(--warning-500); }
+  .switch-thumb {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: white; position: absolute; top: 2px; left: 2px;
+    transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .switch-track.is-on .switch-thumb { transform: translateX(20px); }
+  .auto-rule-actions-top {
+    flex-shrink: 0; display: flex; gap: var(--space-1);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .auto-rule-card:hover .auto-rule-actions-top { opacity: 1; }
+
+  .auto-rule-body {
+    padding: 0 var(--space-5) var(--space-5);
+    display: none;
+  }
+  .auto-rule-body.is-expanded { display: block; }
+  .auto-rule-detail {
+    border-top: 1px solid var(--border-light); padding-top: var(--space-4);
+  }
+  .detail-section { margin-bottom: var(--space-4); }
+  .detail-section:last-child { margin-bottom: 0; }
+  .detail-label {
+    font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-1);
+  }
+  .detail-desc {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+    padding: var(--space-3); background: var(--neutral-50);
+    border-radius: var(--radius-md); border: 1px solid var(--border-light);
+  }
+
+  /* 代码展示 */
+  .code-block-wrapper {
+    background: var(--neutral-900); border-radius: var(--radius-md);
+    overflow: hidden; border: 1px solid var(--neutral-800);
+  }
+  .code-block-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    background: var(--neutral-800); border-bottom: 1px solid var(--neutral-700);
+  }
+  .code-block-lang {
+    font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+    text-transform: uppercase;
+  }
+  .code-block {
+    padding: var(--space-4); margin: 0; overflow-x: auto;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+    font-size: 12px; line-height: 1.7; color: #e2e8f0;
+    white-space: pre; word-wrap: normal;
+  }
+  .code-block .kw { color: #c678dd; }
+  .code-block .fn { color: #61afef; }
+  .code-block .str { color: #98c379; }
+  .code-block .num { color: #d19a66; }
+  .code-block .cmt { color: #5c6370; font-style: italic; }
+  .code-block .prop { color: #e06c75; }
+
+  /* 代码编辑器 */
+  .code-editor-box {
+    background: var(--neutral-900); border-radius: var(--radius-md);
+    border: 1px solid var(--neutral-800); overflow: hidden;
+  }
+  .code-editor-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    background: var(--neutral-800); border-bottom: 1px solid var(--neutral-700);
+  }
+  .code-editor-header span {
+    font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;
+  }
+  .code-editor-area {
+    width: 100%; min-height: 160px; max-height: 300px;
+    padding: var(--space-4); background: var(--neutral-900);
+    border: none; outline: none; resize: vertical;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+    font-size: 13px; line-height: 1.7; color: #e2e8f0;
+    white-space: pre; overflow-x: auto;
+  }
+  .code-editor-area::placeholder { color: #5c6370; }
+  .code-editor-area:focus { background: #0f172a; }
+
+  /* 编辑态表单 */
+  .auto-rule-edit-body { padding: var(--space-5); }
+  .auto-rule-edit-body .form-section { margin-bottom: var(--space-4); }
+  .auto-rule-edit-body .form-label { margin-bottom: var(--space-2); }
+
+  /* ===== 白名单区域（新版） ===== */
+  .whitelist-section {
+    margin-top: var(--space-8);
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); padding: var(--space-5);
+  }
+  .whitelist-topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);
+  }
+  .whitelist-filters {
+    display: flex; align-items: center; gap: var(--space-3); flex: 1;
+  }
+  .whitelist-search {
+    width: 260px; padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    font-size: 13px; font-family: inherit; outline: none;
+    transition: all 0.2s; background: var(--bg-white);
+  }
+  .whitelist-search:focus {
+    border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50);
+  }
+  .whitelist-search::placeholder { color: var(--text-tertiary); }
+  .whitelist-actions {
+    display: flex; gap: var(--space-2);
+  }
+
+  /* 批量操作栏 */
+  .batch-bar {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    background: var(--neutral-50); border-radius: var(--radius-md);
+    margin-bottom: var(--space-3); font-size: 13px;
+  }
+  .batch-bar .checkbox {
+    width: 16px; height: 16px; cursor: pointer;
+  }
+  .batch-bar label { cursor: pointer; color: var(--text-secondary); }
+  .batch-bar .btn-sm { padding: var(--space-1) var(--space-3); }
+
+  /* 白名单表格 */
+  .whitelist-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .whitelist-table th {
+    text-align: left; padding: var(--space-3) var(--space-4);
+    font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    background: var(--neutral-50); border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  .whitelist-table td {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+  }
+  .whitelist-table tr:hover td { background: var(--neutral-50); }
+  .whitelist-table .cell-input {
+    width: 100%; padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent; border-radius: var(--radius-sm);
+    font-size: 13px; font-family: inherit; background: transparent;
+    outline: none; color: var(--text-primary);
+  }
+  .whitelist-table .cell-input:hover { border-color: var(--border-default); }
+  .whitelist-table .cell-input:focus {
+    border-color: var(--primary-500); background: var(--bg-white);
+    box-shadow: 0 0 0 2px var(--primary-50);
+  }
+  .whitelist-table .cell-input::placeholder { color: var(--text-tertiary); }
+  .whitelist-table .cell-time {
+    font-size: 12px; color: var(--text-tertiary); white-space: nowrap;
+  }
+  .whitelist-table .cell-actions { text-align: center; width: 60px; }
+  .whitelist-table .row-checkbox {
+    width: 16px; height: 16px; cursor: pointer;
+  }
+  .whitelist-empty-row td {
+    text-align: center; padding: var(--space-8); color: var(--text-tertiary);
+  }
+  .expire-soon { color: var(--warning-600); font-weight: 600; }
+  .expire-over { color: var(--danger-500); }
+
+  /* 已过期区域 */
+  .expired-section {
+    margin-top: var(--space-5);
+    border-top: 1px dashed var(--border-default); padding-top: var(--space-4);
+  }
+  .expired-header {
+    display: flex; align-items: center; gap: var(--space-2);
+    cursor: pointer; user-select: none; color: var(--text-secondary);
+    font-size: 14px; font-weight: 600; padding: var(--space-2) 0;
+  }
+  .expired-header:hover { color: var(--text-primary); }
+  .expired-toggle {
+    transition: transform 0.2s; color: var(--text-tertiary);
+  }
+  .expired-toggle.is-expanded { transform: rotate(90deg); }
+  .expired-count {
+    font-size: 12px; color: var(--text-tertiary); font-weight: 500;
+    background: var(--neutral-100); padding: 2px 8px; border-radius: var(--radius-sm);
+  }
+  .expired-body { display: none; margin-top: var(--space-3); }
+  .expired-body.is-expanded { display: block; }
+  .expired-hint {
+    font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-3);
+    display: flex; align-items: center; gap: var(--space-1);
+  }
+
+  /* ===== 弹窗 ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.is-visible { display: flex; }
+  .modal-box {
+    background: var(--bg-white); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); width: 480px; max-width: 90vw;
+    animation: modalIn 0.2s ease-out;
+  }
+  .modal-box.wide { width: 560px; }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-5); border-bottom: 1px solid var(--border-light);
+  }
+  .modal-title {
+    font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: var(--space-2);
+  }
+  .modal-body { padding: var(--space-5); }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--border-light);
+  }
+  .password-input {
+    width: 100%; padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    font-size: 14px; font-family: inherit; outline: none;
+    transition: all 0.2s; letter-spacing: 2px;
+  }
+  .password-input:focus {
+    border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50);
+  }
+  .modal-hint {
+    font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-3);
+    display: flex; align-items: center; gap: var(--space-1);
+  }
+  .modal-alert {
+    display: flex; align-items: flex-start; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4); background: var(--warning-50);
+    border: 1px solid var(--warning-50); border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+  }
+  .modal-alert-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .modal-alert-text strong { color: var(--warning-600); }
+
+  /* 批量粘贴弹窗 */
+  .paste-area {
+    width: 100%; min-height: 160px; max-height: 260px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 13px; line-height: 1.6;
+    resize: vertical; outline: none; background: var(--bg-white);
+    color: var(--text-primary);
+  }
+  .paste-area:focus {
+    border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50);
+  }
+  .paste-hint {
+    font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-3); line-height: 1.6;
+  }
+  .paste-hint code {
+    background: var(--neutral-100); padding: 1px 4px; border-radius: 4px;
+    font-family: monospace; font-size: 11px;
+  }
+  .paste-preview {
+    margin-top: var(--space-3); padding: var(--space-3) var(--space-4);
+    background: var(--neutral-50); border-radius: var(--radius-md);
+    font-size: 13px; color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+  }
+  .paste-preview .count { font-weight: 600; color: var(--primary-600); }
+
+  /* 快捷过期按钮 */
+  .expire-quick {
+    display: flex; gap: var(--space-2); margin-top: var(--space-2);
+  }
+  .expire-quick-btn {
+    padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-default);
+    background: var(--bg-white); color: var(--text-secondary); transition: all 0.2s;
+  }
+  .expire-quick-btn:hover { border-color: var(--primary-300); color: var(--primary-600); }
+  .expire-quick-btn.is-active {
+    background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-300);
+  }
+
+  /* 生效范围标签 */
+  .scope-tags {
+    display: flex; flex-wrap: wrap; gap: var(--space-1);
+    margin-top: var(--space-2);
+  }
+  .scope-tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: var(--radius-sm);
+    font-size: 11px; font-weight: 500; border: 1px solid transparent;
+  }
+  .scope-tag.ws {
+    background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-100);
+  }
+  .scope-tag.platform {
+    background: var(--success-50); color: var(--success-600); border-color: var(--success-100);
+  }
+  .scope-tag.all {
+    background: var(--neutral-100); color: var(--text-secondary); border-color: var(--border-default);
+  }
+
+  /* 生效范围选择器 */
+  .scope-selector {
+    display: flex; flex-direction: column; gap: var(--space-3);
+  }
+  .scope-group-label {
+    font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    margin-bottom: var(--space-2);
+  }
+  .scope-options {
+    display: flex; flex-wrap: wrap; gap: var(--space-2);
+  }
+  .scope-option {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+    background: var(--bg-white); color: var(--text-secondary);
+    user-select: none;
+  }
+  .scope-option:hover { border-color: var(--primary-300); }
+  .scope-option.is-selected {
+    background: var(--primary-50); color: var(--primary-600);
+    border-color: var(--primary-300);
+  }
+  .scope-option input[type="checkbox"] {
+    width: 14px; height: 14px; cursor: pointer; margin: 0;
+  }
+
+  /* 租户分组折叠 */
+  .scope-platform-section {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-light);
+  }
+  .scope-platform-title {
+    font-size: 13px; font-weight: 700; color: var(--text-primary);
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-light);
+  }
+  .scope-tenant-group {
+    margin-bottom: var(--space-2);
+  }
+  .scope-tenant-header {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer; user-select: none;
+    border-radius: var(--radius-md);
+    transition: background 0.2s;
+  }
+  .scope-tenant-header:hover { background: var(--neutral-100); }
+  .scope-tenant-toggle {
+    transition: transform 0.2s; color: var(--text-tertiary);
+    display: flex; align-items: center;
+  }
+  .scope-tenant-toggle.is-expanded { transform: rotate(90deg); }
+  .scope-tenant-name {
+    font-size: 13px; font-weight: 600; color: var(--text-secondary);
+  }
+  .scope-tenant-body {
+    display: none; padding: var(--space-2) 0 var(--space-2) 28px;
+  }
+  .scope-tenant-body.is-expanded { display: block; }
+
+  /* ===== 命名规范字典 ===== */
+  .dict-panel {
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); margin-bottom: var(--space-5); overflow: hidden;
+  }
+  .dict-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-4) var(--space-5); cursor: pointer; user-select: none;
+    background: var(--neutral-50); border-bottom: 1px solid transparent; transition: all 0.2s;
+  }
+  .dict-panel-header:hover { background: var(--neutral-100); }
+  .dict-panel-header.is-expanded { border-bottom-color: var(--border-default); }
+  .dict-panel-title {
+    font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: var(--space-2);
+  }
+  .dict-panel-toggle { transition: transform 0.2s; color: var(--text-tertiary); }
+  .dict-panel-toggle.is-expanded { transform: rotate(90deg); }
+  .dict-panel-body { display: none; padding: var(--space-5); }
+  .dict-panel-body.is-expanded { display: block; }
+  .dict-categories {
+    display: flex; flex-direction: column; gap: var(--space-4);
+  }
+  .dict-category {
+    display: flex; align-items: flex-start; gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .dict-category:last-child { border-bottom: none; }
+  .dict-category-title {
+    flex-shrink: 0; width: 90px;
+    font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    padding-top: var(--space-1);
+  }
+  .dict-category-body { flex: 1; min-width: 0; }
+  .dict-tags {
+    display: flex; flex-wrap: wrap; gap: var(--space-1);
+    min-height: 32px; padding: var(--space-2);
+    background: var(--neutral-50); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  }
+  .dict-tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 500; transition: all 0.15s;
+    border: 1px solid transparent;
+    background: var(--primary-50); color: var(--primary-600);
+    border-color: var(--primary-100);
+  }
+  .dict-tag .remove { cursor: pointer; opacity: 0.5; transition: opacity 0.15s; font-size: 14px; line-height: 1; margin-left: 2px; }
+  .dict-tag .remove:hover { opacity: 1; color: var(--danger-500); }
+  .dict-add-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+  .dict-add-input {
+    flex: 1; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 12px; font-family: inherit; outline: none;
+  }
+  .dict-add-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
+  .dict-meta { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
+
+  /* ===== 固定参数区 ===== */
+  .fixed-params-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4);
+    padding: var(--space-4); background: var(--neutral-50);
+    border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  }
+  .fixed-param { display: flex; flex-direction: column; gap: var(--space-1); }
+  .fixed-param-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .fixed-param-input-group { display: flex; align-items: center; gap: var(--space-2); }
+  .fixed-param-input {
+    width: 80px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); font-size: 13px; font-family: inherit; outline: none; text-align: right;
+  }
+  .fixed-param-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
+  .fixed-param-unit { font-size: 12px; color: var(--text-tertiary); }
+
+  /* ===== 全局排除/限定 ===== */
+  .global-rule-box {
+    padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+    font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+  }
+  .global-rule-box.exclude {
+    background: var(--warning-50); border: 1px dashed var(--warning-500);
+  }
+  .global-rule-box.limit {
+    background: var(--primary-50); border: 1px dashed var(--primary-300);
+  }
+  .global-rule-edit { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+  .global-rule-edit select, .global-rule-edit input {
+    padding: var(--space-1) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none;
+  }
+
+  /* ===== 条件矩阵 ===== */
+  .matrix-section { margin-top: var(--space-4); }
+  .matrix-section-title {
+    font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    margin-bottom: var(--space-3); display: flex; align-items: center; justify-content: space-between;
+  }
+  .matrix-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+    border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden;
+  }
+  .matrix-table th {
+    text-align: left; padding: var(--space-3) var(--space-4); font-size: 12px; font-weight: 600;
+    color: var(--text-secondary); background: var(--neutral-50); border-bottom: 1px solid var(--border-default);
+  }
+  .matrix-table td {
+    padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-light); vertical-align: middle;
+  }
+  .matrix-table tr:last-child td { border-bottom: none; }
+  .matrix-table tbody tr:hover td { background: var(--neutral-50); }
+  .matrix-priority { font-weight: 700; color: var(--primary-600); width: 50px; }
+  .matrix-conditions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .matrix-condition-tag {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 2px 8px; background: var(--primary-50); color: var(--primary-600);
+    border: 1px solid var(--primary-100); border-radius: var(--radius-sm); font-size: 12px; font-weight: 500;
+  }
+  .matrix-condition-tag.wildcard {
+    background: var(--neutral-100); color: var(--text-tertiary); border-color: var(--border-default);
+  }
+  .matrix-threshold { font-weight: 700; color: var(--text-primary); width: 80px; }
+  .matrix-actions { display: flex; gap: var(--space-1); width: 90px; }
+  .matrix-empty {
+    text-align: center; padding: var(--space-6); color: var(--text-tertiary); font-size: 13px;
+  }
+
+  /* 矩阵编辑态 */
+  .matrix-edit-row td { padding: var(--space-2) var(--space-3); background: var(--bg-white); }
+  .matrix-cond-input {
+    width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none;
+  }
+  .matrix-cond-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
+  .matrix-cond-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+  .matrix-threshold-input {
+    width: 70px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none; text-align: right;
+  }
+  .matrix-threshold-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
+
+  /* 条件值选择下拉（fixed 定位挂载到 body，避免被表格裁剪） */
+  .cond-dropdown-panel {
+    position: fixed; z-index: 200;
+    min-width: 200px; max-width: 280px; max-height: 260px; overflow-y: auto;
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+    padding: var(--space-2); display: none;
+  }
+  .cond-dropdown-panel.is-visible { display: block; }
+  .cond-dropdown-search {
+    width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 12px; margin-bottom: var(--space-2); outline: none;
+  }
+  .cond-dropdown-search:focus { border-color: var(--primary-500); }
+  .cond-dropdown-item {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-3); cursor: pointer; border-radius: var(--radius-sm);
+    font-size: 13px; transition: background 0.15s;
+  }
+  .cond-dropdown-item:hover { background: var(--neutral-50); }
+  .cond-dropdown-item input[type="checkbox"] {
+    width: 14px; height: 14px; cursor: pointer; margin: 0; flex-shrink: 0;
+  }
+  .cond-dropdown-divider { height: 1px; background: var(--border-light); margin: var(--space-2) 0; }
+  .cond-dropdown-add { display: flex; gap: var(--space-2); padding: var(--space-2) 0 0; }
+  .cond-dropdown-add input {
+    flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); font-size: 12px; outline: none;
+  }
+
+  /* 规则描述编辑 */
+  .rule-desc-textarea {
+    width: 100%; min-height: 60px; padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    font-size: 13px; font-family: inherit; color: var(--text-secondary);
+    line-height: 1.6; resize: vertical; outline: none;
+  }
+  .rule-desc-textarea:focus { border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50); }
+
+  /* 通用 */
+  .text-danger { color: var(--danger-500); }
+  .text-success { color: var(--success-500); }
+  .text-warning { color: var(--warning-600); }
+  .mb-0 { margin-bottom: 0 !important; }
+  .mt-2 { margin-top: var(--space-2) !important; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: var(--space-2); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-title">审核规则配置</div>
+  <div class="page-desc">配置任务审核的检查规则、自动化拦截策略与白名单。</div>
+</div>
+
+<!-- Tab切换 -->
+<div class="tab-container">
+  <div class="tab-list">
+    <button class="tab-button is-active" onclick="switchTab('manual')" id="tabManual">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      人工审核规则
+    </button>
+    <button class="tab-button" onclick="switchTab('auto')" id="tabAuto">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="M4.93 19.07l2.83-2.83"></path><path d="M16.24 7.76l2.83-2.83"></path></svg>
+      自动化审核规则
+    </button>
+  </div>
+</div>
+
+<!-- 人工审核规则内容 -->
+<div class="tab-content is-active" id="contentManual">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <span>共 <span class="count" id="ruleCount">3</span> 条规则题目（含 <span class="count" id="cascadeCount">1</span> 条级联子题）</span>
+    </div>
+    <button class="btn btn-primary" onclick="addNewRule()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> 新增规则题目
+    </button>
+  </div>
+  <div class="rule-list" id="ruleList"></div>
+  <div class="divider"></div>
+  <div class="history-section">
+    <div class="section-header"><div class="section-title">规则编制记录</div></div>
+    <div class="history-list">
+      <div class="history-item">
+        <div class="history-avatar">张</div>
+        <div class="history-content">
+          <div class="history-action">配置级联规则：<strong>审核拦截 → 拦截项</strong></div>
+          <div class="history-meta">张伟 · 编制人</div>
+        </div>
+        <div class="history-time">2026-05-12 16:45</div>
+      </div>
+      <div class="history-item">
+        <div class="history-avatar">李</div>
+        <div class="history-content">
+          <div class="history-action">新增审核结论题目</div>
+          <div class="history-meta">李军 · 编制人</div>
+        </div>
+        <div class="history-time">2026-05-12 14:20</div>
+      </div>
+      <div class="history-item">
+        <div class="history-avatar">张</div>
+        <div class="history-content">
+          <div class="history-action">新增检查项题目</div>
+          <div class="history-meta">张伟 · 编制人</div>
+        </div>
+        <div class="history-time">2026-05-12 10:00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自动化审核规则内容 -->
+<div class="tab-content" id="contentAuto">
+
+  <!-- 命名规范字典（可折叠面板） -->
+  <div class="dict-panel" id="dictPanel">
+    <div class="dict-panel-header is-expanded" onclick="toggleDictPanel()">
+      <div class="dict-panel-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        命名规范字典
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--space-3);">
+        <span style="font-size:12px;color:var(--text-tertiary);">矩阵条件列的值从这里加载，运营可自主维护</span>
+        <svg class="dict-panel-toggle is-expanded" id="dictPanelToggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </div>
+    </div>
+    <div class="dict-panel-body is-expanded" id="dictPanelBody">
+      <div class="dict-categories" id="dictCategories"></div>
+    </div>
+  </div>
+
+  <!-- 工具栏 -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <span>共 <span class="count" id="autoRuleCount">3</span> 条自动化拦截规则</span>
+    </div>
+    <button class="btn btn-primary" onclick="addAutoRule()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> 新增拦截规则
+    </button>
+  </div>
+
+  <!-- 规则列表 -->
+  <div id="autoRuleList"></div>
+
+  <!-- 白名单区域 -->
+  <div class="whitelist-section">
+    <div class="whitelist-topbar">
+      <div class="auto-section-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        白名单配置
+      </div>
+      <div class="whitelist-actions">
+        <button class="btn btn-primary btn-sm" onclick="openAddWhitelistModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          新增
+        </button>
+      </div>
+    </div>
+
+    <div class="whitelist-filters" style="margin-bottom: var(--space-3);">
+      <input type="text" class="whitelist-search" id="whitelistSearch" placeholder="搜索任务名称、备注..." oninput="renderWhitelist()">
+    </div>
+
+    <!-- 当前有效白名单 -->
+    <div id="whitelistActiveArea"></div>
+
+    <!-- 已过期历史 -->
+    <div class="expired-section">
+      <div class="expired-header" onclick="toggleExpiredSection()">
+        <svg class="expired-toggle" id="expiredToggleIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <span>已过期白名单</span>
+        <span class="expired-count" id="expiredCountBadge">0</span>
+      </div>
+      <div class="expired-body" id="expiredBody">
+        <div id="whitelistExpiredArea"></div>
+        <div class="expired-hint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          已过期任务将不再受白名单保护，会自动被自动化规则拦截
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 密码验证弹窗 -->
+<div class="modal-overlay" id="passwordModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        安全验证
+      </div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="closePasswordModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <div class="modal-alert-text">
+          您正在开启<strong id="modalActionType">拦截</strong>功能<br>
+          规则：<strong id="modalRuleName">--</strong>
+        </div>
+      </div>
+      <label class="form-label">请输入管理员密码</label>
+      <input type="password" class="password-input" id="passwordInput" placeholder="输入密码" onkeydown="if(event.key==='Enter')confirmPassword()">
+      <div class="modal-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        每次开启拦截或告警功能均需验证密码
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePasswordModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmPassword()">确认开启</button>
+    </div>
+  </div>
+</div>
+
+<!-- 生效范围弹窗 -->
+<div class="modal-overlay" id="scopeModal">
+  <div class="modal-box wide">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        编辑生效范围
+      </div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="closeScopeModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="scopeModalBody">
+      <!-- 动态插入 scope 编辑器 -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeScopeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmScopeModal()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增白名单弹窗 -->
+<div class="modal-overlay" id="addWhitelistModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        新增白名单
+      </div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="closeAddWhitelistModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-section">
+        <label class="form-label">任务名称 <span class="required">*</span></label>
+        <input type="text" class="input" id="wlTaskId" placeholder="如：TASK-201">
+      </div>
+      <div class="form-section">
+        <label class="form-label">过期时间 <span class="required">*</span></label>
+        <input type="datetime-local" class="input" id="wlExpireAt">
+        <div class="expire-quick">
+          <button type="button" class="expire-quick-btn" onclick="setExpireQuick(7)">7天后</button>
+          <button type="button" class="expire-quick-btn" onclick="setExpireQuick(30)">30天后</button>
+          <button type="button" class="expire-quick-btn" onclick="setExpireQuick(90)">90天后</button>
+          <button type="button" class="expire-quick-btn" onclick="setExpireQuick(365)">1年后</button>
+        </div>
+      </div>
+      <div class="form-section" style="margin-bottom:0;">
+        <label class="form-label">备注</label>
+        <input type="text" class="input" id="wlRemark" placeholder="选填">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAddWhitelistModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmAddWhitelist()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== SVG 图标 =====================
+const icons = {
+  circle: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>',
+  square: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>',
+  circleDot: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle></svg>',
+  checkSquare: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>',
+  pencil: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>',
+  trash2: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+  gripVertical: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>',
+  link: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>',
+  unlink: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 11 4-7"></path><path d="m19 13-4 7"></path><path d="M2 11h20"></path><path d="m2 13 4-7"></path><path d="m22 13-4 7"></path><path d="m7 18-5-7"></path><path d="m11 6 4 7"></path></svg>',
+  gitBranch: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>',
+  chevronRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>',
+  bell: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+  shield: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+  clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+  monitor: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>',
+  layers: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>'
+};
+
+// ===================== 人工审核规则（原有逻辑保留） =====================
+let rules = [
+  {
+    id: 1, category: 'check', type: 'checkbox',
+    options: [
+      { id: 'c1_1', label: '重启次数大于3次', remark: '24小时内任务重启超过3次' },
+      { id: 'c1_2', label: '存在重复任务', remark: '检测到与该任务同名或同配置的重复提交' },
+      { id: 'c1_3', label: '任务hung住', remark: '任务无响应超过阈值时长' },
+      { id: 'c1_4', label: '有效任务', remark: '检查项未命中，任务运行正常' },
+      { id: 'c1_5', label: '训练任务GPU利用率低于70%', remark: 'GPU平均利用率不足70%标准' }
+    ]
+  },
+  {
+    id: 2, category: 'conclusion', type: 'radio',
+    options: [
+      { id: 'c2_1', label: '审核通过，任务最终成功', remark: '任务已完成且结果正常' },
+      { id: 'c2_2', label: '审核通过，任务最终失败', remark: '任务已结束但执行失败' },
+      { id: 'c2_3', label: '审核通过，任务正在排队和运行中', remark: '任务处于正常执行流程' },
+      { id: 'c2_4', label: '审核拦截', remark: '任务存在严重问题需拦截', targetRuleId: 3 },
+      { id: 'c2_5', label: '拦截时用户未及时停止任务', remark: '已通知用户但未响应' }
+    ]
+  },
+  {
+    id: 3, category: 'intercept', type: 'checkbox', parentId: 2, triggerOptionId: 'c2_4',
+    options: [
+      { id: 'c3_1', label: '强制释放资源', remark: '立即回收该任务占用的GPU资源' },
+      { id: 'c3_2', label: '通知用户整改', remark: '发送站内信通知任务负责人' },
+      { id: 'c3_3', label: '加入黑名单', remark: '该用户后续任务自动进入人工复核' },
+      { id: 'c3_4', label: '降低任务优先级', remark: '将该任务优先级降至最低' }
+    ]
+  }
+];
+let editingId = null;
+let tempOptionCounter = 0;
+
+const categoryMap = {
+  check: { label: '检查项', color: 'var(--primary-600)', bg: 'var(--primary-50)', border: 'var(--primary-100)' },
+  conclusion: { label: '审核结论', color: 'var(--success-600)', bg: 'var(--success-50)', border: 'var(--success-100)' },
+  intercept: { label: '拦截项', color: 'var(--danger-600)', bg: 'var(--danger-50)', border: 'var(--danger-100)' }
+};
+
+function getRootRules() { return rules.filter(r => !r.parentId); }
+function getChildRules(parentId) { return rules.filter(r => r.parentId === parentId); }
+function getRuleById(id) { return rules.find(r => r.id === id); }
+
+function renderRules() {
+  const container = document.getElementById('ruleList');
+  const countEl = document.getElementById('ruleCount');
+  const cascadeEl = document.getElementById('cascadeCount');
+  const rootRules = getRootRules();
+  const childRules = rules.filter(r => r.parentId);
+  countEl.textContent = rules.length;
+  cascadeEl.textContent = childRules.length;
+
+  if (rules.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
+        <p>暂无审核规则题目</p>
+        <button class="btn btn-primary" onclick="addNewRule()">创建第一条规则</button>
+      </div>`;
+    return;
+  }
+  let html = ''; let number = 1;
+  rootRules.forEach(rule => {
+    html += renderRuleCard(rule, number++, false);
+    getChildRules(rule.id).forEach(child => { html += renderRuleCard(child, number++, true); });
+  });
+  container.innerHTML = html;
+}
+
+function renderRuleCard(rule, number, isChild) {
+  const isEditing = editingId === rule.id;
+  const cat = categoryMap[rule.category];
+  const typeLabel = rule.type === 'radio' ? '单选' : '多选';
+  const typeClass = rule.type === 'radio' ? 'tag-radio' : 'tag-checkbox';
+  const typeIcon = rule.type === 'radio' ? icons.circle : icons.square;
+  if (isEditing) return renderEditForm(rule, number);
+  const parentRule = rule.parentId ? getRuleById(rule.parentId) : null;
+  const triggerOpt = parentRule ? parentRule.options.find(o => o.id === rule.triggerOptionId) : null;
+  return `
+    <div class="rule-card ${isChild ? 'is-child' : ''}" data-id="${rule.id}">
+      ${isChild ? '<div class="cascade-badge">→</div>' : ''}
+      <div class="rule-card-header">
+        <div class="rule-number">${number}</div>
+        <div class="rule-body">
+          <div class="rule-title-row">
+            <div class="rule-title" style="color:${cat.color};">${cat.label}</div>
+            <div class="rule-type-tag ${typeClass}">${typeIcon} ${typeLabel}</div>
+          </div>
+          <div class="options-list">
+            ${rule.options.map(opt => {
+              const target = opt.targetRuleId ? getRuleById(opt.targetRuleId) : null;
+              return `
+              <div class="option-item ${opt.targetRuleId ? 'is-trigger' : ''}">
+                ${typeIcon}
+                <div class="option-content">
+                  <div class="option-label">${escapeHtml(opt.label)}</div>
+                  ${opt.remark ? `<div class="option-remark">${escapeHtml(opt.remark)}</div>` : ''}
+                </div>
+                ${target ? `<div class="option-cascade-tag">${icons.gitBranch} 级联 ${categoryMap[target.category].label}</div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+          ${triggerOpt ? `
+            <div class="cascade-info">${icons.gitBranch}
+              <span>当「${escapeHtml(parentRule.category === 'conclusion' ? '审核结论' : parentRule.category === 'check' ? '检查项' : '拦截项')}」选择「${escapeHtml(triggerOpt.label)}」时，弹出本题</span>
+            </div>` : ''}
+        </div>
+        <div class="rule-actions">
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="editRule(${rule.id})" title="编辑">${icons.pencil}</button>
+          <button class="btn btn-danger btn-icon btn-sm" onclick="deleteRule(${rule.id})" title="删除">${icons.trash2}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEditForm(rule, number) {
+  const tempId = rule.id;
+  return `
+    <div class="rule-card is-editing ${rule.parentId ? 'is-child' : ''}" id="editCard_${tempId}">
+      ${rule.parentId ? '<div class="cascade-badge">→</div>' : ''}
+      <div class="rule-card-header">
+        <div class="rule-number">${number}</div>
+        <div class="rule-body" style="width:100%;">
+          <div class="rule-title" style="margin-bottom:var(--space-4);font-size:15px;font-weight:700;">新增规则题目</div>
+          <div class="form-section">
+            <label class="form-label">题目分类 <span class="required">*</span></label>
+            <div class="category-selector">
+              <div class="category-option ${rule.category === 'check' ? 'is-selected' : ''}" onclick="selectCategory('${tempId}', 'check')" style="${rule.category === 'check' ? 'border-color:var(--primary-500);background:var(--primary-50);' : ''}">
+                <div class="cat-name" style="color:var(--primary-600);">检查项</div>
+                <div class="cat-desc">多选检测任务异常状态</div>
+              </div>
+              <div class="category-option ${rule.category === 'conclusion' ? 'is-selected' : ''}" onclick="selectCategory('${tempId}', 'conclusion')" style="${rule.category === 'conclusion' ? 'border-color:var(--success-500);background:var(--success-50);' : ''}">
+                <div class="cat-name" style="color:var(--success-600);">审核结论</div>
+                <div class="cat-desc">单选对任务进行最终判定</div>
+              </div>
+              <div class="category-option ${rule.category === 'intercept' ? 'is-selected' : ''}" onclick="selectCategory('${tempId}', 'intercept')" style="${rule.category === 'intercept' ? 'border-color:var(--danger-500);background:var(--danger-50);' : ''}">
+                <div class="cat-name" style="color:var(--danger-600);">拦截项</div>
+                <div class="cat-desc">配置拦截后的处置选项</div>
+              </div>
+            </div>
+            <input type="hidden" id="cat_${tempId}" value="${rule.category || 'check'}">
+          </div>
+          <div class="form-section">
+            <label class="form-label">组件类型 <span class="required">*</span></label>
+            <div class="type-selector">
+              <div class="type-option ${rule.type === 'radio' ? 'is-selected' : ''}" onclick="selectType('${tempId}', 'radio')" style="${rule.type === 'radio' ? 'border-color:var(--primary-500);background:var(--primary-50);' : ''}">
+                ${icons.circleDot}<div class="type-name">单选</div><div class="type-desc">只能选择一个选项</div>
+              </div>
+              <div class="type-option ${rule.type === 'checkbox' ? 'is-selected' : ''}" onclick="selectType('${tempId}', 'checkbox')" style="${rule.type === 'checkbox' ? 'border-color:var(--success-500);background:var(--success-50);' : ''}">
+                ${icons.checkSquare}<div class="type-name">多选</div><div class="type-desc">可以选择多个选项</div>
+              </div>
+            </div>
+            <input type="hidden" id="type_${tempId}" value="${rule.type || 'checkbox'}">
+          </div>
+          <div class="form-section">
+            <label class="form-label">选项设置 <span class="required">*</span></label>
+            <div class="form-hint">每个选项可配置补充说明；点击「触发级联」可选择要关联到的下级题目</div>
+            <div class="options-editor" id="options_${tempId}">
+              ${(rule.options || []).map(opt => renderOptionEditRow(tempId, opt)).join('')}
+            </div>
+            <button class="btn btn-ghost btn-sm" style="margin-top:var(--space-2);color:var(--primary-600);border-color:var(--primary-100);background:var(--primary-50);" onclick="addOption('${tempId}')">${icons.plus} 添加选项</button>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-ghost" onclick="cancelEdit()">取消</button>
+            <button class="btn btn-primary" onclick="saveRule('${tempId}')">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderOptionEditRow(tempId, opt) {
+  const optId = opt ? opt.id : '';
+  const hasCascade = opt && opt.targetRuleId;
+  const availableTargets = rules.filter(r => r.id !== tempId);
+  return `
+    <div class="option-edit-row ${hasCascade ? 'is-trigger-row' : ''}" data-opt-id="${optId}" id="optRow_${tempId}_${optId}">
+      <div class="option-edit-main">
+        <div class="option-drag-handle">${icons.gripVertical}</div>
+        <input type="text" class="input" value="${opt ? escapeHtml(opt.label) : ''}" placeholder="选项名称" id="optLabel_${tempId}_${optId}">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="removeOption('${tempId}', '${optId}')" title="删除">${icons.x}</button>
+      </div>
+      <div class="option-edit-remark" style="display:flex;align-items:center;gap:var(--space-2);padding-left:32px;">
+        <input type="text" class="input" style="flex:1;font-size:13px;color:var(--text-secondary);background:var(--neutral-50);" value="${opt && opt.remark ? escapeHtml(opt.remark) : ''}" placeholder="补充说明（选填）" id="optRemark_${tempId}_${optId}">
+      </div>
+      <div class="option-edit-actions" style="display:flex;align-items:center;gap:var(--space-2);padding-left:32px;margin-top:var(--space-1);">
+        <button class="btn btn-sm ${hasCascade ? 'btn-danger' : 'btn-ghost'}" style="font-size:12px;padding:4px 8px;${hasCascade ? 'background:var(--danger-50);color:var(--danger-600);border-color:var(--danger-200);' : 'background:transparent;color:var(--text-tertiary);border-color:var(--border-default);'}" onclick="toggleCascade('${tempId}', '${optId}')" id="optCascadeBtn_${tempId}_${optId}">
+          ${hasCascade ? icons.link : icons.unlink} ${hasCascade ? '已触发级联' : '触发级联'}
+        </button>
+        <div style="flex:1;${hasCascade ? 'display:block;' : 'display:none;'}" id="optCascadeSelect_${tempId}_${optId}">
+          <select class="select" style="font-size:13px;padding:var(--space-1) var(--space-3);padding-right:28px;background-position:right 8px center;" id="optTarget_${tempId}_${optId}">
+            <option value="">选择要级联到的题目</option>
+            ${availableTargets.map(t => `<option value="${t.id}" ${opt && opt.targetRuleId === t.id ? 'selected' : ''}>${escapeHtml(categoryMap[t.category].label)}${t.parentId ? '（级联子题）' : ''}</option>`).join('')}
+            <option value="__new__">+ 新建级联子题</option>
+          </select>
+        </div>
+      </div>
+    </div>`;
+}
+
+function selectCategory(tempId, cat) {
+  document.getElementById(`cat_${tempId}`).value = cat;
+  const opts = document.getElementById(`editCard_${tempId}`).querySelectorAll('.category-option');
+  opts.forEach(el => { el.classList.remove('is-selected'); el.style = ''; });
+  event.currentTarget.classList.add('is-selected');
+  const colors = { check: ['var(--primary-500)', 'var(--primary-50)'], conclusion: ['var(--success-500)', 'var(--success-50)'], intercept: ['var(--danger-500)', 'var(--danger-50)'] };
+  event.currentTarget.style = `border-color:${colors[cat][0]};background:${colors[cat][1]};`;
+}
+function selectType(tempId, type) {
+  document.getElementById(`type_${tempId}`).value = type;
+  const opts = document.getElementById(`editCard_${tempId}`).querySelectorAll('.type-option');
+  opts.forEach(el => { el.classList.remove('is-selected'); el.style = ''; });
+  event.currentTarget.classList.add('is-selected');
+  event.currentTarget.style = 'border-color:var(--primary-500);background:var(--primary-50);';
+}
+function addOption(tempId) {
+  const container = document.getElementById(`options_${tempId}`);
+  const optId = 'temp_' + (++tempOptionCounter);
+  const div = document.createElement('div');
+  div.innerHTML = renderOptionEditRow(tempId, { id: optId, label: '', remark: '' });
+  container.appendChild(div.firstElementChild);
+  document.getElementById(`optLabel_${tempId}_${optId}`).focus();
+}
+function removeOption(tempId, optId) { const row = document.getElementById(`optRow_${tempId}_${optId}`); if (row) row.remove(); }
+function toggleCascade(tempId, optId) {
+  const btn = document.getElementById(`optCascadeBtn_${tempId}_${optId}`);
+  const selectWrap = document.getElementById(`optCascadeSelect_${tempId}_${optId}`);
+  const row = document.getElementById(`optRow_${tempId}_${optId}`);
+  const isActive = btn.textContent.includes('已触发');
+  if (isActive) {
+    btn.innerHTML = icons.unlink + ' 触发级联';
+    btn.style = 'background:transparent;color:var(--text-tertiary);border-color:var(--border-default);';
+    selectWrap.style.display = 'none';
+    row.classList.remove('is-trigger-row');
+    document.getElementById(`optTarget_${tempId}_${optId}`).value = '';
+  } else {
+    btn.innerHTML = icons.link + ' 已触发级联';
+    btn.style = 'background:var(--danger-50);color:var(--danger-600);border-color:var(--danger-200);';
+    selectWrap.style.display = 'block';
+    row.classList.add('is-trigger-row');
+  }
+}
+function addNewRule() {
+  if (editingId !== null) return;
+  editingId = 'new_' + Date.now();
+  rules.push({ id: editingId, category: 'check', type: 'checkbox', options: [], parentId: null, triggerOptionId: null });
+  renderRules();
+  setTimeout(() => { const card = document.getElementById(`editCard_${editingId}`); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+function editRule(id) { editingId = id; renderRules(); setTimeout(() => { const card = document.getElementById(`editCard_${id}`); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); }
+function cancelEdit() {
+  if (typeof editingId === 'string' && editingId.startsWith('new')) { rules = rules.filter(r => r.id !== editingId); }
+  editingId = null; renderRules();
+}
+function saveRule(tempId) {
+  const category = document.getElementById(`cat_${tempId}`).value;
+  const type = document.getElementById(`type_${tempId}`).value;
+  const optionRows = document.getElementById(`options_${tempId}`).querySelectorAll('.option-edit-row');
+  const options = [];
+  optionRows.forEach(row => {
+    const optId = row.dataset.optId;
+    const label = document.getElementById(`optLabel_${tempId}_${optId}`).value.trim();
+    const remark = document.getElementById(`optRemark_${tempId}_${optId}`).value.trim();
+    const targetSelect = document.getElementById(`optTarget_${tempId}_${optId}`);
+    const targetRuleId = targetSelect && targetSelect.value && targetSelect.value !== '__new__' ? parseInt(targetSelect.value) : null;
+    if (label) options.push({ id: optId.startsWith('temp_') ? 'o_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) : optId, label, remark, targetRuleId: targetRuleId || null });
+  });
+  if (options.length < 2) { alert('至少需要设置 2 个选项'); return; }
+  let parentId = null, triggerOptionId = null;
+  rules.forEach(r => { r.options.forEach(o => { if (o.targetRuleId && (typeof tempId === 'string' ? false : o.targetRuleId === parseInt(tempId))) { parentId = r.id; triggerOptionId = o.id; } }); });
+  if (typeof tempId === 'string' && tempId.startsWith('new')) {
+    const newId = Math.max(...rules.map(r => typeof r.id === 'number' ? r.id : 0), 0) + 1;
+    rules = rules.filter(r => r.id !== tempId);
+    rules.push({ id: newId, category, type, options, parentId, triggerOptionId });
+  } else {
+    const rule = rules.find(r => r.id === parseInt(tempId));
+    if (rule) { rule.category = category; rule.type = type; rule.options = options; rule.parentId = parentId; rule.triggerOptionId = triggerOptionId; }
+  }
+  editingId = null; renderRules();
+}
+function deleteRule(id) {
+  if (!confirm('确定删除？含级联子题将一并删除。')) return;
+  const idsToDelete = new Set();
+  function collect(rid) { idsToDelete.add(rid); rules.filter(r => r.parentId === rid).forEach(r => collect(r.id)); }
+  collect(id);
+  rules.forEach(r => { r.options.forEach(o => { if (idsToDelete.has(o.targetRuleId)) o.targetRuleId = null; }); });
+  rules = rules.filter(r => !idsToDelete.has(r.id));
+  if (editingId === id) editingId = null;
+  renderRules();
+}
+
+// ===================== 自动化审核规则 =====================
+
+// 命名规范字典（运营可维护）
+// 每项结构：{ value, source: 'custom', createdAt, createdBy }
+let namingDict = {
+  project: [
+    { value: 'e2e', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'ARLP', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'vla', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'wm', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'd2d', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'cls', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
+  ],
+  nature: [
+    { value: 'Re', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'Exp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'rabt', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
+  ],
+  type: [
+    { value: 'Pre', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'SFT', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'RL', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'FT', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'Eval', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'Distill', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'Test', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
+  ],
+  subType: [
+    { value: 'od', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'map', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lane', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'pnp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'occ', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'rl-ccs', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'vgm', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lpcg', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'db', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'planning', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'prediction-all', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'mtl', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'dc', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lr', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lrsp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'LRAdaln', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'mutilsendor', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'longvideo', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'longtrail', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lidargen', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'control', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lon', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lat', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'int', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'rl-lat', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'rl-lon', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
+    { value: 'lc', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
+  ]
+};
+
+const DICT_LABELS = {
+  project: '项目缩写',
+  nature: '任务性质',
+  type: '任务类型',
+  subType: '子任务类型'
+};
+
+// 字典辅助函数：兼容字符串和对象两种存储形式，大小写不敏感
+function getDictValues(key) {
+  return (namingDict[key] || []).map(item => typeof item === 'string' ? item : item.value);
+}
+function dictHasValue(key, val) {
+  return getDictValues(key).some(v => v.toLowerCase() === val.toLowerCase());
+}
+function findDictItem(key, val) {
+  return (namingDict[key] || []).find(item => {
+    const v = typeof item === 'string' ? item : item.value;
+    return v.toLowerCase() === val.toLowerCase();
+  });
+}
+function getDictItemDisplay(item) {
+  return typeof item === 'string' ? item : item.value;
+}
+function getDictItemSource(item) {
+  return typeof item === 'string' ? 'custom' : (item.source || 'custom');
+}
+
+// 平台-租户-工作空间配置（条件矩阵下拉用）
+const PLATFORM_TENANTS = {
+  '超算': {
+    'AI平台管理': ['f3-test', 'aic', 'dcp1', 'dcp2'],
+    'ARD': ['ard-ws1', 'ard-ws2', 'ard-ws3'],
+    'ATC': ['atc-ws1', 'atc-ws2', 'atc-ws3'],
+    'UED': ['ued-ws1', 'ued-ws2'],
+    'IRC': ['irc-ws1', 'irc-ws2', 'irc-ws3']
+  }
+};
+const ALIYUN_WORKSPACES = ['wulan_e2e_training', 'learning_e2e_training', 'pai_dlc', 'world_model'];
+
+const WORKSPACE_OPTIONS = [
+  ...Object.values(PLATFORM_TENANTS['超算'] || {}).flat(),
+  ...(ALIYUN_WORKSPACES || [])
+];
+
+// 规则模板（开发固化，不可运营修改）
+const CONDITION_COLUMNS = [
+  { key: 'workspace', label: '工作空间', options: WORKSPACE_OPTIONS },
+  { key: 'project', label: '项目缩写', dictKey: 'project' },
+  { key: 'nature', label: '任务性质', dictKey: 'nature' },
+  { key: 'type', label: '任务类别', dictKey: 'type' },
+  { key: 'subType', label: '子任务类别', dictKey: 'subType' }
+];
+
+const RULE_TEMPLATES = {
+  queueTime: {
+    name: '排队时间检查',
+    description: '任务排队时间超过阈值时触发拦截，防止任务无限期等待。',
+    icon: 'clock',
+    conditionColumns: CONDITION_COLUMNS,
+    fixedParams: [
+      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '天', required: false }
+    ],
+    hasGlobalExclude: false,
+    hasGlobalLimit: false
+  },
+  gpuUtil: {
+    name: 'GPU利用率检查',
+    description: '训练任务GPU使用率过低时触发拦截，防止资源浪费。',
+    icon: 'monitor',
+    conditionColumns: CONDITION_COLUMNS,
+    fixedParams: [
+      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '%', required: false }
+    ],
+    hasGlobalExclude: false,
+    hasGlobalLimit: false
+  },
+  gpuCount: {
+    name: '用卡数量检查',
+    description: '实验任务申请的GPU卡数超过限额时触发拦截。',
+    icon: 'layers',
+    conditionColumns: CONDITION_COLUMNS,
+    fixedParams: [
+      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '卡', required: false }
+    ],
+    hasGlobalExclude: false,
+    hasGlobalLimit: false
+  }
+};
+
+// 自动化规则实例
+// scope: 平台数组，如 ['超算'] 或 ['超算', '阿里云']
+// matrix: 无 priority，conditions 包含 workspace/project/nature/type/subType，每行自带 threshold
+let autoRules = [
+  {
+    id: 1,
+    templateId: 'queueTime',
+    alertOn: true,
+    interceptOn: true,
+    fixedParams: { threshold: 5 },
+    matrix: [],
+    scope: ['超算']
+  },
+  {
+    id: 2,
+    templateId: 'gpuUtil',
+    alertOn: true,
+    interceptOn: false,
+    fixedParams: { threshold: 70 },
+    matrix: [
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['ft'], type: ['*'], subType: ['pnp'] }, threshold: 60 },
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['ft'], type: ['*'], subType: ['planning'] }, threshold: 60 }
+    ],
+    scope: ['超算', '阿里云']
+  },
+  {
+    id: 3,
+    templateId: 'gpuCount',
+    alertOn: true,
+    interceptOn: true,
+    fixedParams: { threshold: 512 },
+    matrix: [
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['3tasks'] }, threshold: 2496 },
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['2tasks'] }, threshold: 768 },
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['occ', 'planning', 'pnp'] }, threshold: 512 },
+      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['od', 'lane', 'map', 'db', 'prediction', 'mtl', 'perception-all', 'static', 'd2d-ft', 'infer', 'quant'] }, threshold: 160 }
+    ],
+    scope: ['超算']
+  }
+];
+
+let autoEditingId = null;
+let expandedIds = new Set();
+let pendingSwitch = null;
+let dictExpanded = true;
+
+// 当前打开的条件下拉面板
+let activeCondDropdown = null;
+let activeCondBtn = null;
+
+// ===================== Tab切换 =====================
+function switchTab(tab) {
+  document.getElementById('tabManual').classList.toggle('is-active', tab === 'manual');
+  document.getElementById('tabAuto').classList.toggle('is-active', tab === 'auto');
+  document.getElementById('contentManual').classList.toggle('is-active', tab === 'manual');
+  document.getElementById('contentAuto').classList.toggle('is-active', tab === 'auto');
+  if (tab === 'auto') { renderAutoRules(); renderDict(); }
+}
+
+// ===================== 命名规范字典 =====================
+function toggleDictPanel() {
+  dictExpanded = !dictExpanded;
+  document.getElementById('dictPanelToggle').classList.toggle('is-expanded', dictExpanded);
+  document.getElementById('dictPanelBody').classList.toggle('is-expanded', dictExpanded);
+  document.querySelector('.dict-panel-header').classList.toggle('is-expanded', dictExpanded);
+}
+
+function renderDict() {
+  const container = document.getElementById('dictCategories');
+  let html = `
+    <div style="margin-bottom:var(--space-3);display:flex;gap:var(--space-3);align-items:center;">
+      <input type="text" class="dict-add-input" id="dictSearch" placeholder="搜索字典值..."
+             style="width:280px;" oninput="filterDict(this.value)">
+      <span style="font-size:12px;color:var(--text-tertiary);">全部值均可增删</span>
+    </div>
+  `;
+  for (const [key, items] of Object.entries(namingDict)) {
+    html += `
+      <div class="dict-category" data-dict-key="${key}">
+        <div class="dict-category-title">${escapeHtml(DICT_LABELS[key])}</div>
+        <div class="dict-category-body">
+          <div class="dict-tags" id="dictTags_${key}">
+            ${items.map(item => {
+              const val = getDictItemDisplay(item);
+              return `
+                <span class="dict-tag" data-val="${escapeHtml(val)}">
+                  ${escapeHtml(val)}
+                  <span class="remove" onclick="removeDictValue('${key}', this.parentNode.dataset.val)" title="删除">&times;</span>
+                </span>
+              `;
+            }).join('')}
+          </div>
+          <div class="dict-add-row">
+            <input type="text" class="dict-add-input" id="dictAdd_${key}" placeholder="添加新值..." onkeydown="if(event.key==='Enter')addDictValue('${key}')">
+            <button class="btn btn-primary btn-sm" onclick="addDictValue('${key}')">添加</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  container.innerHTML = html;
+}
+
+function filterDict(term) {
+  const t = term.trim().toLowerCase();
+  document.querySelectorAll('.dict-category').forEach(cat => {
+    const key = cat.dataset.dictKey;
+    const tags = cat.querySelectorAll('.dict-tag');
+    let hasMatch = false;
+    tags.forEach(tag => {
+      const val = tag.dataset.val.toLowerCase();
+      const show = !t || val.includes(t);
+      tag.style.display = show ? 'inline-flex' : 'none';
+      if (show) hasMatch = true;
+    });
+    cat.style.display = hasMatch || !t ? 'block' : 'none';
+  });
+}
+
+function addDictValue(key) {
+  const input = document.getElementById('dictAdd_' + key);
+  const val = input.value.trim();
+  if (!val) return;
+  if (dictHasValue(key, val)) { alert('该值已存在'); return; }
+  namingDict[key].push({
+    value: val,
+    source: 'custom',
+    createdAt: formatNow(),
+    createdBy: '当前用户'
+  });
+  renderDict();
+}
+
+// 检查字典值是否被任何规则矩阵引用
+function checkDictReference(dictKey, val) {
+  const refs = [];
+  autoRules.forEach(rule => {
+    const tpl = RULE_TEMPLATES[rule.templateId];
+    if (!tpl || !rule.matrix) return;
+    rule.matrix.forEach((row, idx) => {
+      const colKey = tpl.conditionColumns.find(c => c.dictKey === dictKey || c.key === dictKey)?.key;
+      if (!colKey) return;
+      const vals = row.conditions[colKey] || [];
+      if (vals.some(v => v.toLowerCase() === val.toLowerCase())) {
+        refs.push({ ruleId: rule.id, ruleName: tpl.name, rowIndex: idx + 1 });
+      }
+    });
+  });
+  return refs;
+}
+
+function removeDictValue(key, val) {
+  const item = findDictItem(key, val);
+  if (!item) return;
+
+  // 检查是否被矩阵引用
+  const refs = checkDictReference(key, val);
+  if (refs.length > 0) {
+    const refList = refs.map(r => '「' + r.ruleName + '」第' + r.rowIndex + '行').join('、');
+    if (!confirm('「' + val + '」正在被以下规则矩阵引用：\n' + refList + '\n\n删除后这些矩阵条件将失效，确定删除？')) {
+      return;
+    }
+  } else {
+    if (!confirm('确定删除字典值「' + val + '」？')) return;
+  }
+
+  namingDict[key] = namingDict[key].filter(item => {
+    const v = typeof item === 'string' ? item : item.value;
+    return v.toLowerCase() !== val.toLowerCase();
+  });
+  renderDict();
+}
+
+// ===================== 生效范围标签渲染 =====================
+// scope 现在简化为平台数组，如 ['超算'] 或 ['超算', '阿里云']
+const SCOPE_PLATFORMS = ['超算', '阿里云'];
+
+function renderScopeTags(scope) {
+  const platforms = Array.isArray(scope) ? scope : [];
+  if (platforms.length === 0) {
+    return `<div class="scope-tags"><span class="scope-tag all">未选择平台</span></div>`;
+  }
+  const html = platforms.map(p =>
+    `<span class="scope-tag platform">${escapeHtml(p)}</span>`
+  ).join('');
+  return `<div class="scope-tags">${html}</div>`;
+}
+
+// ===================== 自动化规则渲染 =====================
+function renderAutoRules() {
+  const container = document.getElementById('autoRuleList');
+  document.getElementById('autoRuleCount').textContent = autoRules.length;
+  if (autoRules.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="M4.93 19.07l2.83-2.83"></path><path d="M16.24 7.76l2.83-2.83"></path></svg>
+        <p>暂无自动化拦截规则</p>
+        <button class="btn btn-primary" onclick="addAutoRule()">创建第一条拦截规则</button>
+      </div>`;
+    return;
+  }
+  container.innerHTML = autoRules.map(rule => renderAutoRuleCard(rule)).join('');
+}
+
+function renderAutoRuleCard(rule) {
+  const isEditing = autoEditingId === rule.id;
+  const isExpanded = expandedIds.has(rule.id);
+  const tpl = RULE_TEMPLATES[rule.templateId];
+  if (!tpl) return '';
+  if (isEditing) return renderAutoRuleEditForm(rule, tpl);
+
+  const hasMatrix = tpl.conditionColumns.length > 0 && rule.matrix && rule.matrix.length > 0;
+  const tplIconMap = { queueTime: icons.clock, gpuUtil: icons.monitor, gpuCount: icons.layers };
+  const ruleIcon = tplIconMap[rule.templateId] || icons.shield;
+
+  return `
+    <div class="auto-rule-card" data-id="${rule.id}">
+      <div class="auto-rule-header" onclick="toggleExpand(${rule.id})">
+        <div class="auto-rule-toggle ${isExpanded ? 'is-expanded' : ''}">${icons.chevronRight}</div>
+        <div class="auto-rule-icon">${ruleIcon}</div>
+        <div class="auto-rule-title-box">
+          <div class="auto-rule-title">${escapeHtml(tpl.name)}</div>
+          ${renderScopeTags(rule.scope)}
+        </div>
+        <div class="auto-rule-switches" onclick="event.stopPropagation()">
+          <div class="switch-box">
+            <span class="switch-label">${icons.bell} 告警</span>
+            <button class="switch-track ${rule.alertOn ? 'is-on alert-on' : ''}"
+                    onclick="handleSwitch(${rule.id}, 'alert', ${!rule.alertOn})"
+                    title="${rule.alertOn ? '关闭告警' : '开启告警'}">
+              <div class="switch-thumb"></div>
+            </button>
+          </div>
+          <div class="switch-box">
+            <span class="switch-label">${icons.shield} 拦截</span>
+            <button class="switch-track ${rule.interceptOn ? 'is-on' : ''}"
+                    onclick="handleSwitch(${rule.id}, 'intercept', ${!rule.interceptOn})"
+                    title="${rule.interceptOn ? '关闭拦截' : '开启拦截'}">
+              <div class="switch-thumb"></div>
+            </button>
+          </div>
+        </div>
+        <div class="auto-rule-actions-top" onclick="event.stopPropagation()">
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="editAutoRule(${rule.id})" title="编辑">${icons.pencil}</button>
+          <button class="btn btn-danger btn-icon btn-sm" onclick="deleteAutoRule(${rule.id})" title="删除">${icons.trash2}</button>
+        </div>
+      </div>
+      <div class="auto-rule-body ${isExpanded ? 'is-expanded' : ''}">
+        <div class="auto-rule-detail">
+          <!-- 规则描述 -->
+          <div class="detail-section">
+            <div class="detail-label">规则描述</div>
+            <div class="detail-desc">${escapeHtml(rule.description || tpl.description)}</div>
+          </div>
+
+          <!-- 生效范围 -->
+          <div class="detail-section">
+            <div class="detail-label">生效范围</div>
+            ${renderScopeTags(rule.scope)}
+          </div>
+
+          <!-- 条件矩阵 -->
+          <div class="detail-section">
+            <div class="detail-label">条件矩阵</div>
+            ${hasMatrix ? `
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  ${tpl.conditionColumns.map(col => `<th>${escapeHtml(col.label)}</th>`).join('')}
+                  <th style="width:90px;">阈值</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rule.matrix.map(row => `
+                  <tr>
+                    ${tpl.conditionColumns.map(col => {
+                      const vals = row.conditions[col.key] || ['*'];
+                      return `<td>
+                        <div class="matrix-conditions">
+                          ${vals.map(v => `
+                            <span class="matrix-condition-tag ${v === '*' ? 'wildcard' : ''}">${escapeHtml(v)}</span>
+                          `).join('')}
+                        </div>
+                      </td>`;
+                    }).join('')}
+                    <td class="matrix-threshold">${row.threshold !== null && row.threshold !== undefined && row.threshold !== '' ? row.threshold + ' ' + tpl.fixedParams[0].unit.replace('基础','') : '<span style="color:var(--text-tertiary);">使用基础阈值</span>'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            ` : `
+            <div class="detail-desc" style="color:var(--text-tertiary);">
+              未设置条件矩阵，将统一使用基础阈值进行拦截。
+            </div>
+            `}
+          </div>
+
+          <!-- 基础阈值 -->
+          <div class="detail-section">
+            <div class="detail-label">基础阈值</div>
+            <div class="fixed-params-grid">
+              ${tpl.fixedParams.map(fp => {
+                const val = rule.fixedParams[fp.key];
+                const hasValue = val !== null && val !== undefined && val !== '';
+                return `
+                <div class="fixed-param">
+                  <div class="fixed-param-label">${escapeHtml(fp.label)} ${fp.required === false ? '<span style="color:var(--text-tertiary);font-weight:400;">（非必填）</span>' : ''}</div>
+                  <div class="fixed-param-input-group">
+                    <span style="font-weight:700;color:var(--text-primary);">${hasValue ? val : '<span style="color:var(--text-tertiary);">未设置</span>'}</span>
+                    ${hasValue ? `<span class="fixed-param-unit">${escapeHtml(fp.unit)}</span>` : ''}
+                  </div>
+                </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAutoRuleEditForm(rule, tpl) {
+  const hasMatrix = tpl.conditionColumns.length > 0;
+  const tplIconMap = { queueTime: icons.clock, gpuUtil: icons.monitor, gpuCount: icons.layers };
+  const ruleIcon = tplIconMap[rule.templateId] || icons.shield;
+
+  return `
+    <div class="auto-rule-card is-editing" id="autoEditCard_${rule.id}">
+      <div class="auto-rule-edit-body">
+        <!-- 规则名称与描述 -->
+        <div class="form-section">
+          <label class="form-label">规则名称</label>
+          <div style="font-size:15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:var(--space-2);">
+            <span style="font-size:20px;">${ruleIcon}</span>
+            <span>${escapeHtml(tpl.name)}</span>
+            <span style="font-size:12px;font-weight:500;color:var(--text-tertiary);background:var(--neutral-100);padding:2px 8px;border-radius:var(--radius-sm);">规则模板，不可修改</span>
+          </div>
+        </div>
+        <div class="form-section">
+          <label class="form-label">规则描述</label>
+          <textarea class="rule-desc-textarea" id="autoDesc_${rule.id}" placeholder="请输入规则描述">${escapeHtml(rule.description || tpl.description)}</textarea>
+        </div>
+
+        <!-- 生效范围 -->
+        <div class="form-section">
+          <label class="form-label">生效范围</label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);">
+            <div style="flex:1;">${renderScopeTags(rule.scope)}</div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openScopeModal('${rule.id}')">编辑生效范围</button>
+          </div>
+        </div>
+
+        <!-- 条件矩阵 -->
+        <div class="form-section">
+          <div class="matrix-section-title">
+            <span>条件矩阵</span>
+            <span style="font-size:12px;color:var(--text-tertiary);font-weight:400;">未设置条件矩阵时，统一使用基础阈值进行拦截；* 表示任意值</span>
+          </div>
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                ${tpl.conditionColumns.map(col => `<th>${escapeHtml(col.label)}</th>`).join('')}
+                <th style="width:110px;">阈值</th>
+                <th style="width:80px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody_${rule.id}">
+              ${renderMatrixEditRows(rule, tpl)}
+            </tbody>
+          </table>
+          <button class="btn btn-ghost btn-sm" style="margin-top:var(--space-2);color:var(--primary-600);border-color:var(--primary-100);background:var(--primary-50);" onclick="addMatrixRow(${rule.id})">
+            ${icons.plus} 添加条件行
+          </button>
+        </div>
+
+        <!-- 基础阈值 -->
+        <div class="form-section">
+          <label class="form-label">基础阈值 ${tpl.fixedParams[0].required === false ? '<span style="color:var(--text-tertiary);font-weight:400;">（非必填）</span>' : ''}</label>
+          <div class="fixed-params-grid">
+            ${tpl.fixedParams.map(fp => {
+              const val = rule.fixedParams[fp.key];
+              return `
+              <div class="fixed-param">
+                <div class="fixed-param-label">${escapeHtml(fp.label)} ${escapeHtml(fp.unit) ? '(' + escapeHtml(fp.unit) + ')' : ''}</div>
+                <div class="fixed-param-input-group">
+                  <input type="number" class="fixed-param-input" id="autoFp_${rule.id}_${fp.key}"
+                         value="${val !== null && val !== undefined && val !== '' ? val : ''}" placeholder="未设置">
+                </div>
+              </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-ghost" onclick="cancelAutoEdit()">取消</button>
+          <button class="btn btn-primary" onclick="saveAutoRule('${rule.id}')">保存</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ===================== 生效范围编辑器 =====================
+// scope 简化为平台数组，编辑器只提供两个 checkbox
+function renderScopeEditor(ruleId, scope) {
+  const platforms = Array.isArray(scope) ? scope : [];
+  return `
+    <div class="scope-selector" id="scopeEditor_${ruleId}">
+      <div class="scope-options">
+        ${SCOPE_PLATFORMS.map(p => `
+          <label class="scope-option ${platforms.includes(p) ? 'is-selected' : ''}"
+                 onclick="toggleScopePlatform('${ruleId}', '${p}', this)"
+                 data-platform="${escapeHtml(p)}">
+            <input type="checkbox" ${platforms.includes(p) ? 'checked' : ''}
+                   onclick="event.preventDefault();event.stopPropagation()">
+            ${escapeHtml(p)}
+          </label>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function toggleScopePlatform(ruleId, platform, el) {
+  event.preventDefault();
+  const checkbox = el.querySelector('input[type="checkbox"]');
+  checkbox.checked = !checkbox.checked;
+  el.classList.toggle('is-selected', checkbox.checked);
+}
+
+function getScopeFromEditor(ruleId) {
+  const container = document.getElementById(`scopeEditor_${ruleId}`);
+  if (!container) return [];
+  const selected = [];
+  container.querySelectorAll('.scope-option').forEach(opt => {
+    const cb = opt.querySelector('input[type="checkbox"]');
+    const platform = opt.dataset.platform || opt.textContent.trim();
+    if (cb && cb.checked && SCOPE_PLATFORMS.includes(platform)) {
+      selected.push(platform);
+    }
+  });
+  return selected;
+}
+
+let editingScopeRuleId = null;
+
+function openScopeModal(ruleId) {
+  editingScopeRuleId = ruleId;
+  const rule = autoRules.find(r => r.id === parseInt(ruleId));
+  const scope = rule ? (rule.scope || []) : [];
+  document.getElementById('scopeModalBody').innerHTML = renderScopeEditor(ruleId, scope);
+  document.getElementById('scopeModal').classList.add('is-visible');
+}
+
+function closeScopeModal() {
+  document.getElementById('scopeModal').classList.remove('is-visible');
+  editingScopeRuleId = null;
+}
+
+function confirmScopeModal() {
+  if (!editingScopeRuleId) { closeScopeModal(); return; }
+  const newScope = getScopeFromEditor(editingScopeRuleId);
+  const rule = autoRules.find(r => r.id === parseInt(editingScopeRuleId));
+  if (rule) {
+    rule.scope = newScope;
+    if (autoEditingId === rule.id) {
+      renderAutoRules();
+    }
+  }
+  closeScopeModal();
+}
+
+// ===================== 条件矩阵编辑 =====================
+function renderMatrixEditRows(rule, tpl) {
+  if (!rule.matrix || rule.matrix.length === 0) {
+    return `<tr><td colspan="${tpl.conditionColumns.length + 2}" class="matrix-empty">暂无条件行，点击下方按钮添加</td></tr>`;
+  }
+  return rule.matrix.map((row, idx) => `
+    <tr class="matrix-edit-row" data-idx="${idx}">
+      ${tpl.conditionColumns.map(col => {
+        const val = (row.conditions[col.key] || []).join(', ');
+        return `<td>
+          <input type="text" class="matrix-cond-input" value="${escapeHtml(val)}"
+                 id="mtx_${rule.id}_${idx}_${col.key}"
+                 placeholder="* 或多个值用逗号分隔">
+          <div class="matrix-cond-hint">
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:0;font-size:11px;color:var(--primary-600);border:none;background:transparent;"
+                    onclick="openCondDropdown('${rule.id}', ${idx}, '${col.key}', '${col.dictKey || ''}', null, this)">
+              [选择...]
+            </button>
+          </div>
+        </td>`;
+      }).join('')}
+      <td><input type="number" class="matrix-threshold-input" id="mtx_${rule.id}_${idx}_threshold" value="${row.threshold !== null && row.threshold !== undefined && row.threshold !== '' ? row.threshold : ''}" placeholder="基础阈值"></td>
+      <td class="matrix-actions">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="moveMatrixRow(${rule.id}, ${idx}, -1)" title="上移" ${idx === 0 ? 'style="opacity:0.3;pointer-events:none;"' : ''}>&#8593;</button>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="moveMatrixRow(${rule.id}, ${idx}, 1)" title="下移" ${idx === rule.matrix.length - 1 ? 'style="opacity:0.3;pointer-events:none;"' : ''}>&#8595;</button>
+        <button class="btn btn-danger btn-icon btn-sm" onclick="deleteMatrixRow(${rule.id}, ${idx})" title="删除">${icons.trash2}</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ===================== 条件值下拉面板 =====================
+function openCondDropdown(ruleId, rowIdx, colKey, dictKey, fixedOptions, btnEl) {
+  // 如果当前按钮的下拉已经打开，则关闭
+  if (activeCondBtn === btnEl) {
+    closeAllCondDropdowns();
+    return;
+  }
+  closeAllCondDropdowns();
+
+  const panel = document.createElement('div');
+  panel.className = 'cond-dropdown-panel is-visible';
+  panel.id = 'condDropdown_' + ruleId + '_' + rowIdx + '_' + colKey;
+
+  const inputId = 'mtx_' + ruleId + '_' + rowIdx + '_' + colKey;
+  const currentInput = document.getElementById(inputId);
+  const currentVals = currentInput ? currentInput.value.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  let options = [];
+  if (dictKey && namingDict[dictKey]) {
+    options = getDictValues(dictKey);
+  } else if (Array.isArray(fixedOptions)) {
+    options = fixedOptions;
+  } else {
+    // Fallback: look up options from rule template by column key
+    const rule = autoRules.find(r => r.id === parseInt(ruleId));
+    if (rule) {
+      const tpl = RULE_TEMPLATES[rule.templateId];
+      const col = tpl?.conditionColumns.find(c => c.key === colKey);
+      if (col && Array.isArray(col.options)) options = col.options;
+    }
+  }
+
+  let html = `<input type="text" class="cond-dropdown-search" placeholder="搜索..." oninput="filterCondDropdown(this)">`;
+  html += `<div class="cond-dropdown-list">`;
+
+  // "*" option
+  html += `
+    <label class="cond-dropdown-item">
+      <input type="checkbox" ${currentVals.includes('*') ? 'checked' : ''}
+             onchange="toggleCondValue('${inputId}', '*', this.checked)">
+      <span>* 任意 / 通配符</span>
+    </label>
+    <div class="cond-dropdown-divider"></div>
+  `;
+
+  options.forEach(opt => {
+    html += `
+      <label class="cond-dropdown-item">
+        <input type="checkbox" ${currentVals.includes(opt) ? 'checked' : ''}
+               onchange="toggleCondValue('${inputId}', '${escapeHtml(opt)}', this.checked)">
+        <span>${escapeHtml(opt)}</span>
+      </label>
+    `;
+  });
+
+  html += `</div>`;
+
+  // Add new value (only for dict-backed columns)
+  if (dictKey && namingDict[dictKey]) {
+    html += `
+      <div class="cond-dropdown-divider"></div>
+      <div class="cond-dropdown-add">
+        <input type="text" placeholder="输入新值..." id="condAdd_${ruleId}_${rowIdx}_${colKey}"
+               onkeydown="if(event.key==='Enter'){addCondNewValue('${inputId}', '${dictKey}', '${colKey}', '${ruleId}', ${rowIdx});}">
+        <button class="btn btn-primary btn-sm" onclick="addCondNewValue('${inputId}', '${dictKey}', '${colKey}', '${ruleId}', ${rowIdx})">添加</button>
+      </div>
+    `;
+  }
+
+  panel.innerHTML = html;
+
+  // 挂载到 body 并使用 fixed 定位，避免被表格 overflow:hidden 裁剪
+  document.body.appendChild(panel);
+  const rect = btnEl.getBoundingClientRect();
+  let left = rect.left;
+  let top = rect.bottom + 4;
+  // 如果右侧超出视口，向左对齐
+  const panelWidth = 280;
+  if (left + panelWidth > window.innerWidth) {
+    left = Math.max(8, window.innerWidth - panelWidth - 8);
+  }
+  // 如果下方超出视口，向上展开
+  const panelHeight = 260;
+  if (top + panelHeight > window.innerHeight) {
+    top = Math.max(8, rect.top - panelHeight - 4);
+  }
+  panel.style.top = top + 'px';
+  panel.style.left = left + 'px';
+
+  activeCondDropdown = panel;
+  activeCondBtn = btnEl;
+}
+
+function closeAllCondDropdowns() {
+  if (activeCondDropdown) {
+    activeCondDropdown.remove();
+    activeCondDropdown = null;
+  }
+  activeCondBtn = null;
+}
+
+function filterCondDropdown(input) {
+  const term = input.value.trim().toLowerCase();
+  const items = input.parentNode.querySelectorAll('.cond-dropdown-item');
+  items.forEach(item => {
+    const txt = item.textContent.toLowerCase();
+    item.style.display = txt.includes(term) ? 'flex' : 'none';
+  });
+}
+
+function toggleCondValue(inputId, val, checked) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  let vals = input.value.split(',').map(s => s.trim()).filter(Boolean);
+  if (checked) {
+    if (!vals.includes(val)) vals.push(val);
+  } else {
+    vals = vals.filter(v => v !== val);
+  }
+  input.value = vals.join(', ');
+}
+
+function addCondNewValue(inputId, dictKey, colKey, ruleId, rowIdx) {
+  const addInputId = 'condAdd_' + ruleId + '_' + rowIdx + '_' + colKey;
+  const addInput = document.getElementById(addInputId);
+  if (!addInput) return;
+  const val = addInput.value.trim();
+  if (!val) return;
+
+  // Add to dict if applicable
+  if (dictKey && namingDict[dictKey] && !dictHasValue(dictKey, val)) {
+    namingDict[dictKey].push({
+      value: val,
+      source: 'custom',
+      createdAt: formatNow(),
+      createdBy: '当前用户'
+    });
+    renderDict();
+  }
+
+  toggleCondValue(inputId, val, true);
+  addInput.value = '';
+
+  // Refresh dropdown
+  if (activeCondBtn) {
+    const rule = autoRules.find(r => r.id === parseInt(ruleId));
+    const tpl = rule ? RULE_TEMPLATES[rule.templateId] : null;
+    const col = tpl ? tpl.conditionColumns.find(c => c.key === colKey) : null;
+    openCondDropdown(ruleId, rowIdx, colKey, dictKey, col?.options || null, activeCondBtn);
+  }
+}
+
+// ===================== 矩阵行操作 =====================
+function addMatrixRow(ruleId) {
+  const rule = autoRules.find(r => r.id === parseInt(ruleId));
+  if (!rule) return;
+  const tpl = RULE_TEMPLATES[rule.templateId];
+  const conditions = {};
+  tpl.conditionColumns.forEach(col => { conditions[col.key] = ['*']; });
+  rule.matrix = rule.matrix || [];
+  rule.matrix.push({ conditions, threshold: '' });
+  renderAutoRules();
+}
+
+function deleteMatrixRow(ruleId, idx) {
+  const rule = autoRules.find(r => r.id === parseInt(ruleId));
+  if (!rule || !rule.matrix) return;
+  rule.matrix.splice(idx, 1);
+  renderAutoRules();
+}
+
+function moveMatrixRow(ruleId, idx, dir) {
+  const rule = autoRules.find(r => r.id === parseInt(ruleId));
+  if (!rule || !rule.matrix) return;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= rule.matrix.length) return;
+  const tmp = rule.matrix[idx];
+  rule.matrix[idx] = rule.matrix[newIdx];
+  rule.matrix[newIdx] = tmp;
+  renderAutoRules();
+}
+
+// ===================== 展开/折叠/开关 =====================
+function toggleExpand(ruleId) {
+  if (autoEditingId !== null) return;
+  if (expandedIds.has(ruleId)) expandedIds.delete(ruleId);
+  else expandedIds.add(ruleId);
+  renderAutoRules();
+}
+
+function handleSwitch(ruleId, type, turnOn) {
+  if (turnOn) {
+    const rule = autoRules.find(r => r.id === ruleId);
+    pendingSwitch = { ruleId, type, turnOn };
+    document.getElementById('modalActionType').textContent = type === 'alert' ? '告警' : '拦截';
+    document.getElementById('modalRuleName').textContent = rule ? RULE_TEMPLATES[rule.templateId].name : '--';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordModal').classList.add('is-visible');
+    setTimeout(() => document.getElementById('passwordInput').focus(), 100);
+  } else {
+    const rule = autoRules.find(r => r.id === ruleId);
+    if (rule) { if (type === 'alert') rule.alertOn = false; else rule.interceptOn = false; renderAutoRules(); }
+  }
+}
+
+function closePasswordModal() {
+  document.getElementById('passwordModal').classList.remove('is-visible');
+  pendingSwitch = null;
+}
+
+function confirmPassword() {
+  const password = document.getElementById('passwordInput').value.trim();
+  if (!password) { alert('请输入密码'); document.getElementById('passwordInput').focus(); return; }
+  if (password !== 'admin123') {
+    alert('密码错误，请重新输入');
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordInput').focus();
+    return;
+  }
+  if (pendingSwitch) {
+    const rule = autoRules.find(r => r.id === pendingSwitch.ruleId);
+    if (rule) { if (pendingSwitch.type === 'alert') rule.alertOn = true; else rule.interceptOn = true; renderAutoRules(); }
+  }
+  closePasswordModal();
+}
+
+// ===================== 新增/编辑/保存/删除规则 =====================
+const TEMPLATE_OPTIONS = [
+  { id: 'queueTime', label: '排队时间检查' },
+  { id: 'gpuUtil', label: 'GPU利用率检查' },
+  { id: 'gpuCount', label: '用卡数量检查' }
+];
+
+function addAutoRule() {
+  if (autoEditingId !== null) return;
+  // Show template selector via simple prompt for now
+  const opts = TEMPLATE_OPTIONS.map(t => t.id + ': ' + t.label).join('\n');
+  const choice = prompt('请选择规则模板：\n' + opts + '\n\n输入模板ID（如：gpuUtil）：');
+  if (!choice) return;
+  const tplId = choice.trim();
+  if (!RULE_TEMPLATES[tplId]) { alert('无效的模板ID'); return; }
+
+  const tpl = RULE_TEMPLATES[tplId];
+  const newId = Math.max(...autoRules.map(r => typeof r.id === 'number' ? r.id : 0), 0) + 1;
+  const fixedParams = {};
+  tpl.fixedParams.forEach(fp => { fixedParams[fp.key] = fp.default; });
+
+  autoRules.push({
+    id: newId,
+    templateId: tplId,
+    alertOn: false,
+    interceptOn: false,
+    fixedParams,
+    matrix: [],
+    scope: []
+  });
+  autoEditingId = newId;
+  renderAutoRules();
+  setTimeout(() => { const card = document.getElementById('autoEditCard_' + newId); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+
+function editAutoRule(id) {
+  autoEditingId = id;
+  renderAutoRules();
+  setTimeout(() => { const card = document.getElementById('autoEditCard_' + id); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+
+function cancelAutoEdit() {
+  autoEditingId = null;
+  renderAutoRules();
+}
+
+function saveAutoRule(tempId) {
+  const rule = autoRules.find(r => r.id === parseInt(tempId));
+  if (!rule) return;
+  const tpl = RULE_TEMPLATES[rule.templateId];
+
+  // Save fixed params (allow empty for non-required)
+  tpl.fixedParams.forEach(fp => {
+    const el = document.getElementById('autoFp_' + tempId + '_' + fp.key);
+    if (el) {
+      if (el.value.trim() === '') {
+        rule.fixedParams[fp.key] = null;
+      } else {
+        const v = parseFloat(el.value);
+        rule.fixedParams[fp.key] = isNaN(v) ? null : v;
+      }
+    }
+  });
+
+  // Save description
+  const descEl = document.getElementById('autoDesc_' + tempId);
+  if (descEl) {
+    rule.description = descEl.value.trim();
+  }
+
+  // Save matrix
+  if (rule.matrix) {
+    rule.matrix.forEach((row, idx) => {
+      tpl.conditionColumns.forEach(col => {
+        const el = document.getElementById('mtx_' + tempId + '_' + idx + '_' + col.key);
+        if (el) {
+          const vals = el.value.split(',').map(s => s.trim()).filter(Boolean);
+          row.conditions[col.key] = vals.length > 0 ? vals : ['*'];
+        }
+      });
+      const thEl = document.getElementById('mtx_' + tempId + '_' + idx + '_threshold');
+      if (thEl) {
+        if (thEl.value.trim() === '') {
+          row.threshold = null;
+        } else {
+          const v = parseFloat(thEl.value);
+          row.threshold = isNaN(v) ? null : v;
+        }
+      }
+    });
+  }
+
+  autoEditingId = null;
+  renderAutoRules();
+}
+
+function deleteAutoRule(id) {
+  if (!confirm('确定删除此自动化拦截规则？')) return;
+  autoRules = autoRules.filter(r => r.id !== id);
+  expandedIds.delete(id);
+  if (autoEditingId === id) autoEditingId = null;
+  renderAutoRules();
+}
+
+function formatNow() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' +
+    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+}
+
+// ===================== 白名单（全新设计） =====================
+let whitelist = [
+  { id: 1, taskId: 'TASK-001', expireAt: '2027-07-05T23:59', createdAt: '2024-06-05 09:00:00', createdBy: '系统管理员', remark: '基线测试' },
+  { id: 2, taskId: 'TASK-015', expireAt: '2026-12-31T23:59', createdAt: '2024-06-06 14:20:00', createdBy: '张三', remark: '紧急任务' },
+  { id: 3, taskId: 'TASK-042', expireAt: '2026-06-10T23:59', createdAt: '2024-06-07 08:10:00', createdBy: '李四', remark: '即将过期' },
+  { id: 4, taskId: 'TASK-088', expireAt: '2024-05-20T23:59', createdAt: '2024-04-10 10:00:00', createdBy: '王五', remark: '测试' },
+  { id: 5, taskId: 'TASK-201', expireAt: '2027-01-15T23:59', createdAt: '2024-06-07 11:00:00', createdBy: '当前用户', remark: '长期任务' }
+];
+
+let whitelistSelected = new Set();
+let expiredExpanded = false;
+
+function isExpired(item) {
+  return new Date(item.expireAt) < new Date();
+}
+
+function formatExpireDisplay(isoStr) {
+  const d = new Date(isoStr);
+  const now = new Date();
+  const diffMs = d - now;
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const dateStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  if (diffMs < 0) return `<span class="expire-over">${dateStr} (已过期)</span>`;
+  if (diffDays <= 7) return `<span class="expire-soon">${dateStr} (剩余${diffDays}天)</span>`;
+  return dateStr;
+}
+
+function getFilteredWhitelist() {
+  const search = (document.getElementById('whitelistSearch')?.value || '').trim().toLowerCase();
+  return whitelist.filter(w => {
+    if (!search) return true;
+    const text = (w.taskId + ' ' + w.remark + ' ' + w.createdBy).toLowerCase();
+    return text.includes(search);
+  });
+}
+
+function renderWhitelist() {
+  const filtered = getFilteredWhitelist();
+  const activeItems = filtered.filter(w => !isExpired(w));
+  const expiredItems = filtered.filter(w => isExpired(w));
+
+  // 更新过期数量徽章
+  const allExpired = whitelist.filter(w => isExpired(w));
+  document.getElementById('expiredCountBadge').textContent = allExpired.length;
+
+  // 渲染当前有效
+  const activeContainer = document.getElementById('whitelistActiveArea');
+  if (activeItems.length === 0) {
+    activeContainer.innerHTML = `
+      <div class="whitelist-empty-row" style="text-align:center;padding:var(--space-8);color:var(--text-tertiary);">
+        ${filtered.length === 0 && whitelist.length > 0 ? '没有匹配的白名单记录' : whitelist.length === 0 ? '暂无白名单任务，点击「新增」添加' : '当前没有未过期的白名单任务'}
+      </div>`;
+  } else {
+    activeContainer.innerHTML = `
+      <table class="whitelist-table">
+        <thead>
+          <tr>
+            <th>任务名称</th>
+            <th>过期时间</th>
+            <th>添加时间</th>
+            <th>添加人</th>
+            <th>备注</th>
+            <th style="width:60px; text-align:center;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${activeItems.map(item => `
+            <tr data-wid="${item.id}">
+              <td><input type="text" class="cell-input" value="${escapeHtml(item.taskId)}" placeholder="任务名称" onchange="updateWhitelist(${item.id}, 'taskId', this.value)"></td>
+              <td><input type="datetime-local" class="cell-input" style="min-width:160px;" value="${item.expireAt}" onchange="updateWhitelist(${item.id}, 'expireAt', this.value); renderWhitelist();"></td>
+              <td class="cell-time">${item.createdAt}</td>
+              <td><input type="text" class="cell-input" value="${escapeHtml(item.createdBy)}" placeholder="添加人" onchange="updateWhitelist(${item.id}, 'createdBy', this.value)"></td>
+              <td><input type="text" class="cell-input" value="${escapeHtml(item.remark)}" placeholder="备注" onchange="updateWhitelist(${item.id}, 'remark', this.value)"></td>
+              <td class="cell-actions"><button class="btn btn-danger btn-icon btn-sm" onclick="deleteWhitelistRow(${item.id})" title="删除">${icons.trash2}</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // 渲染已过期
+  const expiredContainer = document.getElementById('whitelistExpiredArea');
+  if (expiredItems.length === 0) {
+    expiredContainer.innerHTML = '<div class="whitelist-empty-row" style="text-align:center;padding:var(--space-6);color:var(--text-tertiary);">暂无已过期记录</div>';
+  } else {
+    expiredContainer.innerHTML = `
+      <table class="whitelist-table">
+        <thead>
+          <tr>
+            <th>任务名称</th>
+            <th>过期时间</th>
+            <th>添加时间</th>
+            <th>添加人</th>
+            <th>备注</th>
+            <th style="width:60px; text-align:center;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${expiredItems.map(item => `
+            <tr data-wid="${item.id}" style="opacity:0.7;">
+              <td>${escapeHtml(item.taskId)}</td>
+              <td class="expire-over">${item.expireAt.replace('T', ' ')}</td>
+              <td class="cell-time">${item.createdAt}</td>
+              <td>${escapeHtml(item.createdBy)}</td>
+              <td>${escapeHtml(item.remark) || '-'}</td>
+              <td class="cell-actions"><button class="btn btn-danger btn-icon btn-sm" onclick="deleteWhitelistRow(${item.id})" title="删除">${icons.trash2}</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+}
+
+function toggleExpiredSection() {
+  expiredExpanded = !expiredExpanded;
+  document.getElementById('expiredToggleIcon').classList.toggle('is-expanded', expiredExpanded);
+  document.getElementById('expiredBody').classList.toggle('is-expanded', expiredExpanded);
+}
+
+// 新增单行
+function openAddWhitelistModal() {
+  document.getElementById('wlTaskId').value = '';
+  document.getElementById('wlExpireAt').value = '';
+  document.getElementById('wlRemark').value = '';
+  document.querySelectorAll('.expire-quick-btn').forEach(b => b.classList.remove('is-active'));
+  document.getElementById('addWhitelistModal').classList.add('is-visible');
+  setTimeout(() => document.getElementById('wlTaskId').focus(), 100);
+}
+function closeAddWhitelistModal() {
+  document.getElementById('addWhitelistModal').classList.remove('is-visible');
+}
+function setExpireQuick(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + 'T23:59';
+  document.getElementById('wlExpireAt').value = iso;
+  document.querySelectorAll('.expire-quick-btn').forEach(b => b.classList.remove('is-active'));
+  event.target.classList.add('is-active');
+}
+function confirmAddWhitelist() {
+  const taskId = document.getElementById('wlTaskId').value.trim();
+  const expireAt = document.getElementById('wlExpireAt').value;
+  const remark = document.getElementById('wlRemark').value.trim();
+  if (!taskId) { alert('请输入任务名称'); return; }
+  if (!expireAt) { alert('请选择过期时间'); return; }
+  const newId = whitelist.length > 0 ? Math.max(...whitelist.map(w => w.id)) + 1 : 1;
+  whitelist.push({ id: newId, taskId, expireAt, createdAt: formatNow(), createdBy: '当前用户', remark });
+  renderWhitelist();
+  closeAddWhitelistModal();
+}
+
+function updateWhitelist(id, field, value) {
+  const item = whitelist.find(w => w.id === id);
+  if (item) item[field] = value;
+}
+
+function deleteWhitelistRow(id) {
+  if (!confirm('确定删除此白名单记录？')) return;
+  whitelist = whitelist.filter(w => w.id !== id);
+  whitelistSelected.delete(id);
+  renderWhitelist();
+}
+
+// ===================== 通用工具 =====================
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+window.onclick = function(e) {
+  const passwordModal = document.getElementById('passwordModal');
+  const addWhitelistModal = document.getElementById('addWhitelistModal');
+  const scopeModal = document.getElementById('scopeModal');
+  if (e.target === passwordModal) closePasswordModal();
+  if (e.target === addWhitelistModal) closeAddWhitelistModal();
+  if (e.target === scopeModal) closeScopeModal();
+
+  // 点击条件矩阵下拉外部时关闭下拉
+  if (activeCondDropdown && !activeCondDropdown.contains(e.target) && e.target !== activeCondBtn) {
+    closeAllCondDropdowns();
+  }
+};
+
+// 初始化
+renderRules();
+renderAutoRules();
+renderWhitelist();
+renderDict();
+</script>
+</body>
+</html>
