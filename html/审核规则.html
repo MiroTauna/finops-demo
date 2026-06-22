@@ -215,144 +215,337 @@
   .history-meta { font-size: 12px; color: var(--text-tertiary); }
   .history-time { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
 
-  /* ===== 自动化规则卡片 ===== */
-  .auto-section-title {
+  /* ===== 审核规则配置表格 ===== */
+  .audit-section {
+    background: var(--bg-white); border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg); padding: var(--space-5);
+    margin-bottom: var(--space-8);
+  }
+  .audit-section-title {
     font-size: 15px; font-weight: 700; color: var(--text-primary);
     margin-bottom: var(--space-4); display: flex; align-items: center; gap: var(--space-2);
   }
-  .auto-rule-card {
-    background: var(--bg-white); border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg); transition: all 0.2s; margin-bottom: var(--space-4);
+  .audit-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);
+  }
+  .audit-toolbar-left { display: flex; gap: var(--space-3); align-items: center; }
+  .audit-toolbar-right { display: flex; gap: var(--space-2); }
+
+  .table-scroll-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--bg-white);
+  }
+  .table-scroll-wrapper::-webkit-scrollbar { height: 8px; }
+  .table-scroll-wrapper::-webkit-scrollbar-track { background: transparent; }
+  .table-scroll-wrapper::-webkit-scrollbar-thumb { background: var(--neutral-400); border-radius: 4px; }
+
+  .audit-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+  .audit-table th, .audit-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-light);
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: center;
+    background: var(--bg-white);
+  }
+  .audit-table th {
+    background: var(--neutral-50);
+    font-weight: 600;
+    color: var(--text-primary);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .audit-table thead tr:first-child th {
+    border-bottom: 1px solid var(--border-default);
+    padding: 8px;
+  }
+  .audit-table thead tr:nth-child(2) th {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--border-default);
+  }
+
+  /* 冻结列 - 前7列 */
+  .audit-table thead tr:first-child th:nth-child(1),
+  .audit-table tbody td:nth-child(1) {
+    position: sticky; left: 0; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(2),
+  .audit-table tbody td:nth-child(2) {
+    position: sticky; left: 200px; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(3),
+  .audit-table tbody td:nth-child(3) {
+    position: sticky; left: 330px; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(4),
+  .audit-table tbody td:nth-child(4) {
+    position: sticky; left: 510px; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(5),
+  .audit-table tbody td:nth-child(5) {
+    position: sticky; left: 600px; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(6),
+  .audit-table tbody td:nth-child(6) {
+    position: sticky; left: 690px; z-index: 50; background: var(--bg-white);
+    border-right: 1px solid var(--border-light);
+  }
+  .audit-table thead tr:first-child th:nth-child(7),
+  .audit-table tbody td:nth-child(7) {
+    position: sticky; left: 780px; z-index: 50; background: var(--bg-white);
+    border-right: 2px solid var(--border-default);
+    box-shadow: 2px 0 4px rgba(0,0,0,0.05);
+  }
+  .audit-table thead tr:first-child th:nth-child(-n+7) {
+    background: var(--neutral-50);
+    z-index: 60;
+  }
+  .audit-table tbody tr:hover td:nth-child(-n+7) { background: var(--neutral-50); }
+  .audit-table tbody tr.editing td:nth-child(-n+7) { background: #fffbe6 !important; }
+  .audit-table th:nth-child(n+7), .audit-table td:nth-child(n+7) {
+    position: relative;
+    z-index: 1;
+  }
+  .audit-table tbody tr:hover td { background: var(--neutral-50); }
+  .audit-table tbody tr:hover td:nth-child(-n+7) { background: var(--neutral-50); }
+  .audit-table tbody tr.editing td { background: #fffbe6 !important; }
+  .audit-table tbody tr.editing td:nth-child(-n+7) { background: #fffbe6 !important; }
+
+  /* 列宽 */
+  .col-rule-id { width: 200px; min-width: 200px; text-align: left !important; }
+  .col-datasource { width: 130px; min-width: 130px; }
+  .col-workspace { width: 180px; min-width: 180px; }
+  .col-project { width: 90px; min-width: 90px; }
+  .col-nature { width: 90px; min-width: 90px; }
+  .col-type { width: 90px; min-width: 90px; }
+  .col-subtype { width: 90px; min-width: 90px; }
+  .col-threshold-sub { width: 75px; min-width: 75px; }
+  .col-switch { width: 55px; min-width: 55px; }
+  .col-actions { width: 100px; min-width: 100px; }
+
+  /* 维度表头 */
+  .dim-title {
+    background: #f6ffed !important;
+    border-bottom: 2px solid #b7eb8f !important;
+    color: var(--success-600) !important;
+  }
+  .dim-title-warn {
+    background: #fff7e6 !important;
+    border-bottom: 2px solid #ffd666 !important;
+    color: var(--warning-600) !important;
+  }
+  .dim-title-empty {
+    background: #f6ffed !important;
+    border-bottom: 2px solid #b7eb8f !important;
+  }
+  .dim-title-empty-warn {
+    background: #fff7e6 !important;
+    border-bottom: 2px solid #ffd666 !important;
+  }
+
+  /* 阈值输入 */
+  .threshold-input {
+    width: 60px;
+    padding: 3px 6px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    text-align: center;
+    transition: all 0.2s;
+    height: 26px;
+    background: white;
+  }
+  .threshold-input:focus {
+    outline: none;
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 2px var(--primary-50);
+  }
+  .threshold-input:disabled {
+    background: var(--neutral-50);
+    color: var(--text-tertiary);
+    border-color: var(--border-light);
+    cursor: not-allowed;
+  }
+
+  /* 开关 */
+  .switch-mini {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    display: inline-block;
+  }
+  .switch-mini input { opacity: 0; width: 0; height: 0; }
+  .switch-mini .slider {
+    position: absolute; inset: 0;
+    background: var(--neutral-300);
+    border-radius: 9px;
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .switch-mini .slider::before {
+    content: ''; position: absolute;
+    height: 14px; width: 14px; left: 2px; bottom: 2px;
+    background: white; border-radius: 50%;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .switch-mini input:checked + .slider { background: var(--primary-500); }
+  .switch-mini input:checked + .slider::before { transform: translateX(14px); }
+  .switch-mini.warn input:checked + .slider { background: var(--warning-500); }
+  .switch-mini.danger input:checked + .slider { background: var(--danger-500); }
+  .switch-mini input:disabled + .slider {
+    background: var(--neutral-200);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* 下拉 - 固定定位挂载到 body，避免被表格 overflow 裁剪 */
+  .ant-select {
+    position: relative;
+    display: inline-block;
+    min-width: 90px;
+  }
+  .ant-select-selector {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 10px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+    min-height: 30px;
+    gap: 6px;
+  }
+  .ant-select-selector > span:first-child {
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .auto-rule-card:hover { border-color: var(--primary-300); box-shadow: var(--shadow-md); }
-  .auto-rule-card.is-editing { border-color: var(--primary-500); box-shadow: var(--shadow-lg); }
+  .ant-select-selector:hover { border-color: var(--primary-500); }
+  .ant-select-selector:focus-within { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
+  .ant-select.readonly .ant-select-selector {
+    background: var(--neutral-50);
+    border-color: var(--border-light);
+    color: var(--text-secondary);
+    cursor: default;
+  }
 
-  .auto-rule-header {
-    display: flex; align-items: center; gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    cursor: pointer; user-select: none;
+  /* 可编辑下拉 */
+  .ant-select.combobox .ant-select-selector {
+    padding: 0 0 0 10px;
   }
-  .auto-rule-toggle {
-    flex-shrink: 0; width: 24px; height: 24px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--text-tertiary); transition: transform 0.2s;
+  .combobox-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 4px 0;
+    font-family: inherit;
   }
-  .auto-rule-toggle.is-expanded { transform: rotate(90deg); }
-  .auto-rule-icon {
-    flex-shrink: 0; width: 36px; height: 36px;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-    color: white; border-radius: var(--radius-md); font-size: 16px;
+  .combobox-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    cursor: pointer;
+    color: var(--text-tertiary);
+    transition: color 0.2s;
+    flex-shrink: 0;
   }
-  .auto-rule-title-box { flex: 1; min-width: 0; }
-  .auto-rule-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-  .auto-rule-meta {
-    font-size: 12px; color: var(--text-tertiary); margin-top: 2px;
-  }
-  .auto-rule-switches {
-    flex-shrink: 0; display: flex; align-items: center; gap: var(--space-5);
-  }
-  .switch-box {
-    display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
-  }
-  .switch-label {
-    font-size: 11px; font-weight: 600; color: var(--text-secondary);
-  }
-  .switch-track {
-    width: 44px; height: 24px; border-radius: 12px;
-    background: var(--neutral-200); position: relative; cursor: pointer;
-    transition: background 0.2s; border: none; outline: none; padding: 0;
-  }
-  .switch-track.is-on { background: var(--success-500); }
-  .switch-track.is-on.alert-on { background: var(--warning-500); }
-  .switch-thumb {
-    width: 20px; height: 20px; border-radius: 50%;
-    background: white; position: absolute; top: 2px; left: 2px;
-    transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-  }
-  .switch-track.is-on .switch-thumb { transform: translateX(20px); }
-  .auto-rule-actions-top {
-    flex-shrink: 0; display: flex; gap: var(--space-1);
-    opacity: 0; transition: opacity 0.2s;
-  }
-  .auto-rule-card:hover .auto-rule-actions-top { opacity: 1; }
+  .combobox-arrow:hover { color: var(--primary-500); }
 
-  .auto-rule-body {
-    padding: 0 var(--space-5) var(--space-5);
+  .audit-dropdown-panel {
+    position: fixed;
+    z-index: 200;
+    min-width: 160px;
+    max-width: 320px;
+    max-height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg-white);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: var(--space-2);
     display: none;
   }
-  .auto-rule-body.is-expanded { display: block; }
-  .auto-rule-detail {
-    border-top: 1px solid var(--border-light); padding-top: var(--space-4);
+  .audit-dropdown-panel.show { display: block; }
+  .audit-dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+    text-align: left;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .detail-section { margin-bottom: var(--space-4); }
-  .detail-section:last-child { margin-bottom: 0; }
-  .detail-label {
-    font-size: 12px; font-weight: 600; color: var(--text-secondary);
-    margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-1);
+  .audit-dropdown-item:hover { background: var(--neutral-50); }
+  .audit-dropdown-item.selected { background: var(--primary-50); color: var(--primary-600); }
+
+  /* 规则ID + 更新时间 */
+  .rule-cell {
+    text-align: left !important;
+    padding-left: 12px !important;
   }
-  .detail-desc {
-    font-size: 13px; color: var(--text-secondary); line-height: 1.6;
-    padding: var(--space-3); background: var(--neutral-50);
-    border-radius: var(--radius-md); border: 1px solid var(--border-light);
+  .rule-id-tag {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px;
+    background: var(--primary-50);
+    border: 1px solid var(--primary-100);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--primary-600);
+    font-family: 'SF Mono', Monaco, monospace;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .update-info {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    line-height: 1.4;
   }
 
-  /* 代码展示 */
-  .code-block-wrapper {
-    background: var(--neutral-900); border-radius: var(--radius-md);
-    overflow: hidden; border: 1px solid var(--neutral-800);
+  /* 编辑态提示 */
+  .edit-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px;
+    background: var(--warning-50);
+    border: 1px solid var(--warning-50);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--warning-600);
+    margin-left: 12px;
   }
-  .code-block-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: var(--space-2) var(--space-4);
-    background: var(--neutral-800); border-bottom: 1px solid var(--neutral-700);
-  }
-  .code-block-lang {
-    font-size: 11px; font-weight: 600; color: var(--text-tertiary);
-    text-transform: uppercase;
-  }
-  .code-block {
-    padding: var(--space-4); margin: 0; overflow-x: auto;
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-    font-size: 12px; line-height: 1.7; color: #e2e8f0;
-    white-space: pre; word-wrap: normal;
-  }
-  .code-block .kw { color: #c678dd; }
-  .code-block .fn { color: #61afef; }
-  .code-block .str { color: #98c379; }
-  .code-block .num { color: #d19a66; }
-  .code-block .cmt { color: #5c6370; font-style: italic; }
-  .code-block .prop { color: #e06c75; }
 
-  /* 代码编辑器 */
-  .code-editor-box {
-    background: var(--neutral-900); border-radius: var(--radius-md);
-    border: 1px solid var(--neutral-800); overflow: hidden;
+  /* 只读文本 */
+  .readonly-text {
+    color: var(--text-secondary);
+    font-size: 13px;
   }
-  .code-editor-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: var(--space-2) var(--space-4);
-    background: var(--neutral-800); border-bottom: 1px solid var(--neutral-700);
-  }
-  .code-editor-header span {
-    font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;
-  }
-  .code-editor-area {
-    width: 100%; min-height: 160px; max-height: 300px;
-    padding: var(--space-4); background: var(--neutral-900);
-    border: none; outline: none; resize: vertical;
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-    font-size: 13px; line-height: 1.7; color: #e2e8f0;
-    white-space: pre; overflow-x: auto;
-  }
-  .code-editor-area::placeholder { color: #5c6370; }
-  .code-editor-area:focus { background: #0f172a; }
-
-  /* 编辑态表单 */
-  .auto-rule-edit-body { padding: var(--space-5); }
-  .auto-rule-edit-body .form-section { margin-bottom: var(--space-4); }
-  .auto-rule-edit-body .form-label { margin-bottom: var(--space-2); }
 
   /* ===== 白名单区域（新版） ===== */
   .whitelist-section {
@@ -513,33 +706,6 @@
   .modal-alert-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
   .modal-alert-text strong { color: var(--warning-600); }
 
-  /* 批量粘贴弹窗 */
-  .paste-area {
-    width: 100%; min-height: 160px; max-height: 260px;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border-default); border-radius: var(--radius-md);
-    font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 13px; line-height: 1.6;
-    resize: vertical; outline: none; background: var(--bg-white);
-    color: var(--text-primary);
-  }
-  .paste-area:focus {
-    border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50);
-  }
-  .paste-hint {
-    font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-3); line-height: 1.6;
-  }
-  .paste-hint code {
-    background: var(--neutral-100); padding: 1px 4px; border-radius: 4px;
-    font-family: monospace; font-size: 11px;
-  }
-  .paste-preview {
-    margin-top: var(--space-3); padding: var(--space-3) var(--space-4);
-    background: var(--neutral-50); border-radius: var(--radius-md);
-    font-size: 13px; color: var(--text-secondary);
-    border: 1px solid var(--border-light);
-  }
-  .paste-preview .count { font-weight: 600; color: var(--primary-600); }
-
   /* 快捷过期按钮 */
   .expire-quick {
     display: flex; gap: var(--space-2); margin-top: var(--space-2);
@@ -553,270 +719,6 @@
   .expire-quick-btn.is-active {
     background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-300);
   }
-
-  /* 生效范围标签 */
-  .scope-tags {
-    display: flex; flex-wrap: wrap; gap: var(--space-1);
-    margin-top: var(--space-2);
-  }
-  .scope-tag {
-    display: inline-flex; align-items: center; gap: 3px;
-    padding: 2px 8px; border-radius: var(--radius-sm);
-    font-size: 11px; font-weight: 500; border: 1px solid transparent;
-  }
-  .scope-tag.ws {
-    background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-100);
-  }
-  .scope-tag.platform {
-    background: var(--success-50); color: var(--success-600); border-color: var(--success-100);
-  }
-  .scope-tag.all {
-    background: var(--neutral-100); color: var(--text-secondary); border-color: var(--border-default);
-  }
-
-  /* 生效范围选择器 */
-  .scope-selector {
-    display: flex; flex-direction: column; gap: var(--space-3);
-  }
-  .scope-group-label {
-    font-size: 13px; font-weight: 600; color: var(--text-secondary);
-    margin-bottom: var(--space-2);
-  }
-  .scope-options {
-    display: flex; flex-wrap: wrap; gap: var(--space-2);
-  }
-  .scope-option {
-    display: inline-flex; align-items: center; gap: var(--space-1);
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--border-default); border-radius: var(--radius-md);
-    font-size: 13px; cursor: pointer; transition: all 0.2s;
-    background: var(--bg-white); color: var(--text-secondary);
-    user-select: none;
-  }
-  .scope-option:hover { border-color: var(--primary-300); }
-  .scope-option.is-selected {
-    background: var(--primary-50); color: var(--primary-600);
-    border-color: var(--primary-300);
-  }
-  .scope-option input[type="checkbox"] {
-    width: 14px; height: 14px; cursor: pointer; margin: 0;
-  }
-
-  /* 租户分组折叠 */
-  .scope-platform-section {
-    margin-top: var(--space-3);
-    padding: var(--space-3);
-    background: var(--neutral-50);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-light);
-  }
-  .scope-platform-title {
-    font-size: 13px; font-weight: 700; color: var(--text-primary);
-    margin-bottom: var(--space-2);
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--border-light);
-  }
-  .scope-tenant-group {
-    margin-bottom: var(--space-2);
-  }
-  .scope-tenant-header {
-    display: flex; align-items: center; gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    cursor: pointer; user-select: none;
-    border-radius: var(--radius-md);
-    transition: background 0.2s;
-  }
-  .scope-tenant-header:hover { background: var(--neutral-100); }
-  .scope-tenant-toggle {
-    transition: transform 0.2s; color: var(--text-tertiary);
-    display: flex; align-items: center;
-  }
-  .scope-tenant-toggle.is-expanded { transform: rotate(90deg); }
-  .scope-tenant-name {
-    font-size: 13px; font-weight: 600; color: var(--text-secondary);
-  }
-  .scope-tenant-body {
-    display: none; padding: var(--space-2) 0 var(--space-2) 28px;
-  }
-  .scope-tenant-body.is-expanded { display: block; }
-
-  /* ===== 命名规范字典 ===== */
-  .dict-panel {
-    background: var(--bg-white); border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg); margin-bottom: var(--space-5); overflow: hidden;
-  }
-  .dict-panel-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: var(--space-4) var(--space-5); cursor: pointer; user-select: none;
-    background: var(--neutral-50); border-bottom: 1px solid transparent; transition: all 0.2s;
-  }
-  .dict-panel-header:hover { background: var(--neutral-100); }
-  .dict-panel-header.is-expanded { border-bottom-color: var(--border-default); }
-  .dict-panel-title {
-    font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: var(--space-2);
-  }
-  .dict-panel-toggle { transition: transform 0.2s; color: var(--text-tertiary); }
-  .dict-panel-toggle.is-expanded { transform: rotate(90deg); }
-  .dict-panel-body { display: none; padding: var(--space-5); }
-  .dict-panel-body.is-expanded { display: block; }
-  .dict-categories {
-    display: flex; flex-direction: column; gap: var(--space-4);
-  }
-  .dict-category {
-    display: flex; align-items: flex-start; gap: var(--space-4);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--border-light);
-  }
-  .dict-category:last-child { border-bottom: none; }
-  .dict-category-title {
-    flex-shrink: 0; width: 90px;
-    font-size: 13px; font-weight: 600; color: var(--text-secondary);
-    padding-top: var(--space-1);
-  }
-  .dict-category-body { flex: 1; min-width: 0; }
-  .dict-tags {
-    display: flex; flex-wrap: wrap; gap: var(--space-1);
-    min-height: 32px; padding: var(--space-2);
-    background: var(--neutral-50); border: 1px solid var(--border-default); border-radius: var(--radius-md);
-  }
-  .dict-tag {
-    display: inline-flex; align-items: center; gap: 3px;
-    padding: 2px 8px; border-radius: var(--radius-sm);
-    font-size: 12px; font-weight: 500; transition: all 0.15s;
-    border: 1px solid transparent;
-    background: var(--primary-50); color: var(--primary-600);
-    border-color: var(--primary-100);
-  }
-  .dict-tag .remove { cursor: pointer; opacity: 0.5; transition: opacity 0.15s; font-size: 14px; line-height: 1; margin-left: 2px; }
-  .dict-tag .remove:hover { opacity: 1; color: var(--danger-500); }
-  .dict-add-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
-  .dict-add-input {
-    flex: 1; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 12px; font-family: inherit; outline: none;
-  }
-  .dict-add-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
-  .dict-meta { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
-
-  /* ===== 固定参数区 ===== */
-  .fixed-params-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4);
-    padding: var(--space-4); background: var(--neutral-50);
-    border: 1px solid var(--border-light); border-radius: var(--radius-md);
-  }
-  .fixed-param { display: flex; flex-direction: column; gap: var(--space-1); }
-  .fixed-param-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-  .fixed-param-input-group { display: flex; align-items: center; gap: var(--space-2); }
-  .fixed-param-input {
-    width: 80px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-md); font-size: 13px; font-family: inherit; outline: none; text-align: right;
-  }
-  .fixed-param-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
-  .fixed-param-unit { font-size: 12px; color: var(--text-tertiary); }
-
-  /* ===== 全局排除/限定 ===== */
-  .global-rule-box {
-    padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
-    font-size: 13px; color: var(--text-secondary); line-height: 1.6;
-  }
-  .global-rule-box.exclude {
-    background: var(--warning-50); border: 1px dashed var(--warning-500);
-  }
-  .global-rule-box.limit {
-    background: var(--primary-50); border: 1px dashed var(--primary-300);
-  }
-  .global-rule-edit { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-  .global-rule-edit select, .global-rule-edit input {
-    padding: var(--space-1) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none;
-  }
-
-  /* ===== 条件矩阵 ===== */
-  .matrix-section { margin-top: var(--space-4); }
-  .matrix-section-title {
-    font-size: 13px; font-weight: 600; color: var(--text-secondary);
-    margin-bottom: var(--space-3); display: flex; align-items: center; justify-content: space-between;
-  }
-  .matrix-table {
-    width: 100%; border-collapse: collapse; font-size: 13px;
-    border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden;
-  }
-  .matrix-table th {
-    text-align: left; padding: var(--space-3) var(--space-4); font-size: 12px; font-weight: 600;
-    color: var(--text-secondary); background: var(--neutral-50); border-bottom: 1px solid var(--border-default);
-  }
-  .matrix-table td {
-    padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-light); vertical-align: middle;
-  }
-  .matrix-table tr:last-child td { border-bottom: none; }
-  .matrix-table tbody tr:hover td { background: var(--neutral-50); }
-  .matrix-priority { font-weight: 700; color: var(--primary-600); width: 50px; }
-  .matrix-conditions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-  .matrix-condition-tag {
-    display: inline-flex; align-items: center; gap: 2px;
-    padding: 2px 8px; background: var(--primary-50); color: var(--primary-600);
-    border: 1px solid var(--primary-100); border-radius: var(--radius-sm); font-size: 12px; font-weight: 500;
-  }
-  .matrix-condition-tag.wildcard {
-    background: var(--neutral-100); color: var(--text-tertiary); border-color: var(--border-default);
-  }
-  .matrix-threshold { font-weight: 700; color: var(--text-primary); width: 80px; }
-  .matrix-actions { display: flex; gap: var(--space-1); width: 90px; }
-  .matrix-empty {
-    text-align: center; padding: var(--space-6); color: var(--text-tertiary); font-size: 13px;
-  }
-
-  /* 矩阵编辑态 */
-  .matrix-edit-row td { padding: var(--space-2) var(--space-3); background: var(--bg-white); }
-  .matrix-cond-input {
-    width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none;
-  }
-  .matrix-cond-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
-  .matrix-cond-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
-  .matrix-threshold-input {
-    width: 70px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; outline: none; text-align: right;
-  }
-  .matrix-threshold-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 2px var(--primary-50); }
-
-  /* 条件值选择下拉（fixed 定位挂载到 body，避免被表格裁剪） */
-  .cond-dropdown-panel {
-    position: fixed; z-index: 200;
-    min-width: 200px; max-width: 280px; max-height: 260px; overflow-y: auto;
-    background: var(--bg-white); border: 1px solid var(--border-default);
-    border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
-    padding: var(--space-2); display: none;
-  }
-  .cond-dropdown-panel.is-visible { display: block; }
-  .cond-dropdown-search {
-    width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 12px; margin-bottom: var(--space-2); outline: none;
-  }
-  .cond-dropdown-search:focus { border-color: var(--primary-500); }
-  .cond-dropdown-item {
-    display: flex; align-items: center; gap: var(--space-2);
-    padding: var(--space-2) var(--space-3); cursor: pointer; border-radius: var(--radius-sm);
-    font-size: 13px; transition: background 0.15s;
-  }
-  .cond-dropdown-item:hover { background: var(--neutral-50); }
-  .cond-dropdown-item input[type="checkbox"] {
-    width: 14px; height: 14px; cursor: pointer; margin: 0; flex-shrink: 0;
-  }
-  .cond-dropdown-divider { height: 1px; background: var(--border-light); margin: var(--space-2) 0; }
-  .cond-dropdown-add { display: flex; gap: var(--space-2); padding: var(--space-2) 0 0; }
-  .cond-dropdown-add input {
-    flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm); font-size: 12px; outline: none;
-  }
-
-  /* 规则描述编辑 */
-  .rule-desc-textarea {
-    width: 100%; min-height: 60px; padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border-default); border-radius: var(--radius-md);
-    font-size: 13px; font-family: inherit; color: var(--text-secondary);
-    line-height: 1.6; resize: vertical; outline: none;
-  }
-  .rule-desc-textarea:focus { border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--primary-50); }
 
   /* 通用 */
   .text-danger { color: var(--danger-500); }
@@ -896,40 +798,95 @@
 <!-- 自动化审核规则内容 -->
 <div class="tab-content" id="contentAuto">
 
-  <!-- 命名规范字典（可折叠面板） -->
-  <div class="dict-panel" id="dictPanel">
-    <div class="dict-panel-header is-expanded" onclick="toggleDictPanel()">
-      <div class="dict-panel-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-        命名规范字典
+  <!-- 审核规则配置 -->
+  <div class="audit-section">
+    <div style="margin-bottom: var(--space-5);">
+      <div class="audit-section-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        审核规则配置
+        <span class="edit-badge" id="auditEditBadge" style="display: none;">编辑中</span>
       </div>
-      <div style="display:flex;align-items:center;gap:var(--space-3);">
-        <span style="font-size:12px;color:var(--text-tertiary);">矩阵条件列的值从这里加载，运营可自主维护</span>
-        <svg class="dict-panel-toggle is-expanded" id="dictPanelToggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-      </div>
+      <p style="color: var(--text-secondary); font-size: 13px; margin-top: var(--space-2);">配置各数据源的自动审核与拦截阈值规则</p>
     </div>
-    <div class="dict-panel-body is-expanded" id="dictPanelBody">
-      <div class="dict-categories" id="dictCategories"></div>
+
+    <div class="audit-toolbar">
+      <div class="audit-toolbar-left">
+        <button class="btn btn-primary btn-sm" onclick="addAuditRule()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          新增规则
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnAuditEnterEdit" onclick="enterAuditEditMode()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
+          进入编辑
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnAuditSaveAll" style="display: none;" onclick="showAuditSaveModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          保存全部
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btnAuditCancelEdit" style="display: none;" onclick="cancelAuditEditMode()">
+          取消编辑
+        </button>
+      </div>
+      <span style="font-size: 12px; color: var(--text-secondary);">共 <strong id="auditRuleCount" style="color: var(--text-primary);">3</strong> 条规则</span>
+    </div>
+
+    <div class="table-scroll-wrapper">
+      <table class="audit-table" id="auditTable">
+        <thead>
+          <tr>
+            <th class="col-rule-id" rowspan="2">规则ID</th>
+            <th class="col-datasource" rowspan="2">数据源</th>
+            <th class="col-workspace" rowspan="2">工作空间</th>
+            <th class="col-project" rowspan="2">项目</th>
+            <th class="col-nature" rowspan="2">性质</th>
+            <th class="col-type" rowspan="2">类型</th>
+            <th class="col-subtype" rowspan="2">子类型</th>
+            <th class="col-threshold-sub dim-title">卡数限制</th>
+            <th class="col-threshold-sub dim-title-empty"></th>
+            <th class="col-switch dim-title-empty"></th>
+            <th class="col-switch dim-title-empty"></th>
+            <th class="col-threshold-sub dim-title-warn">运行天数</th>
+            <th class="col-threshold-sub dim-title-empty-warn"></th>
+            <th class="col-switch dim-title-empty-warn"></th>
+            <th class="col-switch dim-title-empty-warn"></th>
+            <th class="col-threshold-sub dim-title">训练频次</th>
+            <th class="col-threshold-sub dim-title-empty"></th>
+            <th class="col-switch dim-title-empty"></th>
+            <th class="col-switch dim-title-empty"></th>
+            <th class="col-threshold-sub dim-title-warn">GPU利用率 %</th>
+            <th class="col-threshold-sub dim-title-empty-warn"></th>
+            <th class="col-switch dim-title-empty-warn"></th>
+            <th class="col-switch dim-title-empty-warn"></th>
+            <th class="col-actions" rowspan="2">操作</th>
+          </tr>
+          <tr>
+            <th class="col-threshold-sub">人工</th>
+            <th class="col-threshold-sub">自动</th>
+            <th class="col-switch">预</th>
+            <th class="col-switch">拦</th>
+            <th class="col-threshold-sub">人工</th>
+            <th class="col-threshold-sub">自动</th>
+            <th class="col-switch">预</th>
+            <th class="col-switch">拦</th>
+            <th class="col-threshold-sub">人工</th>
+            <th class="col-threshold-sub">自动</th>
+            <th class="col-switch">预</th>
+            <th class="col-switch">拦</th>
+            <th class="col-threshold-sub">人工</th>
+            <th class="col-threshold-sub">自动</th>
+            <th class="col-switch">预</th>
+            <th class="col-switch">拦</th>
+          </tr>
+        </thead>
+        <tbody id="auditTableBody"></tbody>
+      </table>
     </div>
   </div>
-
-  <!-- 工具栏 -->
-  <div class="toolbar">
-    <div class="toolbar-left">
-      <span>共 <span class="count" id="autoRuleCount">3</span> 条自动化拦截规则</span>
-    </div>
-    <button class="btn btn-primary" onclick="addAutoRule()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> 新增拦截规则
-    </button>
-  </div>
-
-  <!-- 规则列表 -->
-  <div id="autoRuleList"></div>
 
   <!-- 白名单区域 -->
   <div class="whitelist-section">
     <div class="whitelist-topbar">
-      <div class="auto-section-title">
+      <div class="audit-section-title">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
         白名单配置
       </div>
@@ -966,6 +923,23 @@
   </div>
 </div>
 
+<!-- 保存确认弹窗 -->
+<div class="modal-overlay" id="auditSaveModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">确认保存</div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="closeAuditSaveModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body">确定保存所有规则的修改吗？</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAuditSaveModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmAuditSave()">确认保存</button>
+    </div>
+  </div>
+</div>
+
 <!-- 密码验证弹窗 -->
 <div class="modal-overlay" id="passwordModal">
   <div class="modal-box">
@@ -996,28 +970,6 @@
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closePasswordModal()">取消</button>
       <button class="btn btn-primary" onclick="confirmPassword()">确认开启</button>
-    </div>
-  </div>
-</div>
-
-<!-- 生效范围弹窗 -->
-<div class="modal-overlay" id="scopeModal">
-  <div class="modal-box wide">
-    <div class="modal-header">
-      <div class="modal-title">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-        编辑生效范围
-      </div>
-      <button class="btn btn-ghost btn-icon btn-sm" onclick="closeScopeModal()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-    </div>
-    <div class="modal-body" id="scopeModalBody">
-      <!-- 动态插入 scope 编辑器 -->
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeScopeModal()">取消</button>
-      <button class="btn btn-primary" onclick="confirmScopeModal()">确认</button>
     </div>
   </div>
 </div>
@@ -1377,990 +1329,441 @@ function deleteRule(id) {
   renderRules();
 }
 
-// ===================== 自动化审核规则 =====================
+// ===================== 审核规则配置表格 =====================
 
-// 命名规范字典（运营可维护）
-// 每项结构：{ value, source: 'custom', createdAt, createdBy }
-let namingDict = {
-  project: [
-    { value: 'e2e', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'ARLP', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'vla', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'wm', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'd2d', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'cls', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
-  ],
-  nature: [
-    { value: 'Re', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'Exp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'rabt', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
-  ],
-  type: [
-    { value: 'Pre', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'SFT', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'RL', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'FT', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'Eval', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'Distill', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'Test', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
-  ],
-  subType: [
-    { value: 'od', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'map', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lane', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'pnp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'occ', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'rl-ccs', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'vgm', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lpcg', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'db', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'planning', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'prediction-all', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'mtl', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'dc', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lr', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lrsp', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'LRAdaln', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'mutilsendor', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'longvideo', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'longtrail', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lidargen', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'control', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lon', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lat', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'int', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'rl-lat', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'rl-lon', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' },
-    { value: 'lc', source: 'custom', createdAt: '2024-06-01', createdBy: '运营' }
-  ]
+const DATA_SOURCE_MAP = {
+  'PPU': ['wulan_e2e_training', 'learning_e2e_training', 'pai_dlc_cpd', 'world_model_training'],
+  'AIDP': ['f3-test', 'vdp-f4', 'pdd-f3', 'aigc-irc']
 };
 
-const DICT_LABELS = {
-  project: '项目缩写',
-  nature: '任务性质',
-  type: '任务类型',
-  subType: '子任务类型'
-};
+const PROJECT_OPTIONS = ['e2e', 'wm', 'ARLP', 'd2d', 'cls'];
+const NATURE_OPTIONS = ['re', 'exp', 'rabt'];
+let TYPE_OPTIONS = ['ft', 'pre', 'sft', 'rl', 'eval', 'distill', 'test', 'infer'];
+let SUBTYPE_OPTIONS = ['map', 'perception-all', 'pnp', 'planing', 'od', 'lane', 'occ', 'rl-ccs', 'vgm', 'lpcg', 'db', 'mtl', 'dc', 'lr', 'lrsp', 'control', 'lon', 'lat', 'int', 'rl-lat', 'rl-lon', 'lc'];
 
-// 字典辅助函数：兼容字符串和对象两种存储形式，大小写不敏感
-function getDictValues(key) {
-  return (namingDict[key] || []).map(item => typeof item === 'string' ? item : item.value);
-}
-function dictHasValue(key, val) {
-  return getDictValues(key).some(v => v.toLowerCase() === val.toLowerCase());
-}
-function findDictItem(key, val) {
-  return (namingDict[key] || []).find(item => {
-    const v = typeof item === 'string' ? item : item.value;
-    return v.toLowerCase() === val.toLowerCase();
-  });
-}
-function getDictItemDisplay(item) {
-  return typeof item === 'string' ? item : item.value;
-}
-function getDictItemSource(item) {
-  return typeof item === 'string' ? 'custom' : (item.source || 'custom');
-}
-
-// 平台-租户-工作空间配置（条件矩阵下拉用）
-const PLATFORM_TENANTS = {
-  '超算': {
-    'AI平台管理': ['f3-test', 'aic', 'dcp1', 'dcp2'],
-    'ARD': ['ard-ws1', 'ard-ws2', 'ard-ws3'],
-    'ATC': ['atc-ws1', 'atc-ws2', 'atc-ws3'],
-    'UED': ['ued-ws1', 'ued-ws2'],
-    'IRC': ['irc-ws1', 'irc-ws2', 'irc-ws3']
-  }
-};
-const ALIYUN_WORKSPACES = ['wulan_e2e_training', 'learning_e2e_training', 'pai_dlc', 'world_model'];
-
-const WORKSPACE_OPTIONS = [
-  ...Object.values(PLATFORM_TENANTS['超算'] || {}).flat(),
-  ...(ALIYUN_WORKSPACES || [])
+const DIMENSIONS = [
+  { key: 'card', label: '卡数限制' },
+  { key: 'days', label: '运行天数' },
+  { key: 'freq', label: '训练频次' },
+  { key: 'gpu', label: 'GPU利用率' }
 ];
 
-// 规则模板（开发固化，不可运营修改）
-const CONDITION_COLUMNS = [
-  { key: 'workspace', label: '工作空间', options: WORKSPACE_OPTIONS },
-  { key: 'project', label: '项目缩写', dictKey: 'project' },
-  { key: 'nature', label: '任务性质', dictKey: 'nature' },
-  { key: 'type', label: '任务类别', dictKey: 'type' },
-  { key: 'subType', label: '子任务类别', dictKey: 'subType' }
-];
-
-const RULE_TEMPLATES = {
-  queueTime: {
-    name: '排队时间检查',
-    description: '任务排队时间超过阈值时触发拦截，防止任务无限期等待。',
-    icon: 'clock',
-    conditionColumns: CONDITION_COLUMNS,
-    fixedParams: [
-      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '天', required: false }
-    ],
-    hasGlobalExclude: false,
-    hasGlobalLimit: false
-  },
-  gpuUtil: {
-    name: 'GPU利用率检查',
-    description: '训练任务GPU使用率过低时触发拦截，防止资源浪费。',
-    icon: 'monitor',
-    conditionColumns: CONDITION_COLUMNS,
-    fixedParams: [
-      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '%', required: false }
-    ],
-    hasGlobalExclude: false,
-    hasGlobalLimit: false
-  },
-  gpuCount: {
-    name: '用卡数量检查',
-    description: '实验任务申请的GPU卡数超过限额时触发拦截。',
-    icon: 'layers',
-    conditionColumns: CONDITION_COLUMNS,
-    fixedParams: [
-      { key: 'threshold', label: '基础阈值', type: 'number', default: null, unit: '卡', required: false }
-    ],
-    hasGlobalExclude: false,
-    hasGlobalLimit: false
-  }
-};
-
-// 自动化规则实例
-// scope: 平台数组，如 ['超算'] 或 ['超算', '阿里云']
-// matrix: 无 priority，conditions 包含 workspace/project/nature/type/subType，每行自带 threshold
-let autoRules = [
+let auditRules = [
   {
-    id: 1,
-    templateId: 'queueTime',
-    alertOn: true,
-    interceptOn: true,
-    fixedParams: { threshold: 5 },
-    matrix: [],
-    scope: ['超算']
+    id: 'PPU-wulan_e2e_training-001',
+    datasource: 'PPU',
+    workspace: 'wulan_e2e_training',
+    project: 'e2e',
+    nature: 're',
+    type: 'pre',
+    subtype: 'pnp',
+    thresholds: {
+      card: { manual: 8, auto: 16, warn: true, block: false },
+      days: { manual: 7, auto: 14, warn: true, block: true },
+      freq: { manual: 3, auto: 10, warn: false, block: false },
+      gpu: { manual: 60, auto: 85, warn: true, block: false }
+    },
+    updatedAt: '2024-06-22 14:30',
+    updatedBy: '张三'
   },
   {
-    id: 2,
-    templateId: 'gpuUtil',
-    alertOn: true,
-    interceptOn: false,
-    fixedParams: { threshold: 70 },
-    matrix: [
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['ft'], type: ['*'], subType: ['pnp'] }, threshold: 60 },
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['ft'], type: ['*'], subType: ['planning'] }, threshold: 60 }
-    ],
-    scope: ['超算', '阿里云']
+    id: 'PPU-learning_e2e_training-002',
+    datasource: 'PPU',
+    workspace: 'learning_e2e_training',
+    project: 'wm',
+    nature: 'exp',
+    type: 'ft',
+    subtype: 'map',
+    thresholds: {
+      card: { manual: 4, auto: 8, warn: false, block: false },
+      days: { manual: 3, auto: 7, warn: true, block: false },
+      freq: { manual: 5, auto: 20, warn: true, block: true },
+      gpu: { manual: 50, auto: 75, warn: false, block: false }
+    },
+    updatedAt: '2024-06-22 16:15',
+    updatedBy: '李四'
   },
   {
-    id: 3,
-    templateId: 'gpuCount',
-    alertOn: true,
-    interceptOn: true,
-    fixedParams: { threshold: 512 },
-    matrix: [
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['3tasks'] }, threshold: 2496 },
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['2tasks'] }, threshold: 768 },
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['occ', 'planning', 'pnp'] }, threshold: 512 },
-      { conditions: { workspace: ['*'], project: ['*'], nature: ['*'], type: ['*'], subType: ['od', 'lane', 'map', 'db', 'prediction', 'mtl', 'perception-all', 'static', 'd2d-ft', 'infer', 'quant'] }, threshold: 160 }
-    ],
-    scope: ['超算']
+    id: 'AIDP-f3-test-001',
+    datasource: 'AIDP',
+    workspace: 'f3-test',
+    project: 'ARLP',
+    nature: 'rabt',
+    type: 'pre',
+    subtype: 'perception-all',
+    thresholds: {
+      card: { manual: 16, auto: 32, warn: true, block: true },
+      days: { manual: 10, auto: 30, warn: true, block: true },
+      freq: { manual: 2, auto: 5, warn: false, block: false },
+      gpu: { manual: 70, auto: 90, warn: true, block: true }
+    },
+    updatedAt: '2024-06-22 10:00',
+    updatedBy: '王五'
   }
 ];
 
-let autoEditingId = null;
-let expandedIds = new Set();
-let pendingSwitch = null;
-let dictExpanded = true;
+let auditEditMode = false;
+let auditPendingSwitch = null;
+let activeAuditDropdown = null;
 
-// 当前打开的条件下拉面板
-let activeCondDropdown = null;
-let activeCondBtn = null;
-
-// ===================== Tab切换 =====================
 function switchTab(tab) {
   document.getElementById('tabManual').classList.toggle('is-active', tab === 'manual');
   document.getElementById('tabAuto').classList.toggle('is-active', tab === 'auto');
   document.getElementById('contentManual').classList.toggle('is-active', tab === 'manual');
   document.getElementById('contentAuto').classList.toggle('is-active', tab === 'auto');
-  if (tab === 'auto') { renderAutoRules(); renderDict(); }
+  if (tab === 'auto') { renderAuditTable(); renderWhitelist(); }
 }
 
-// ===================== 命名规范字典 =====================
-function toggleDictPanel() {
-  dictExpanded = !dictExpanded;
-  document.getElementById('dictPanelToggle').classList.toggle('is-expanded', dictExpanded);
-  document.getElementById('dictPanelBody').classList.toggle('is-expanded', dictExpanded);
-  document.querySelector('.dict-panel-header').classList.toggle('is-expanded', dictExpanded);
+function renderAuditTable() {
+  const tbody = document.getElementById('auditTableBody');
+  tbody.innerHTML = '';
+
+  auditRules.forEach((rule, index) => {
+    const tr = document.createElement('tr');
+    tr.dataset.index = index;
+    if (auditEditMode) tr.classList.add('editing');
+
+    let html = `
+      <td class="col-rule-id rule-cell">
+        <div class="rule-id-tag">${escapeHtml(rule.id)}</div>
+        <div class="update-info">${escapeHtml(rule.updatedAt)} · ${escapeHtml(rule.updatedBy)}</div>
+      </td>
+      <td class="col-datasource">${renderAuditField('datasource', index, rule.datasource, Object.keys(DATA_SOURCE_MAP))}</td>
+      <td class="col-workspace">${renderAuditField('workspace', index, rule.workspace, DATA_SOURCE_MAP[rule.datasource] || [])}</td>
+      <td class="col-project">${renderAuditField('project', index, rule.project, PROJECT_OPTIONS)}</td>
+      <td class="col-nature">${renderAuditField('nature', index, rule.nature, NATURE_OPTIONS)}</td>
+      <td class="col-type">${renderAuditField('type', index, rule.type, TYPE_OPTIONS)}</td>
+      <td class="col-subtype">${renderAuditField('subtype', index, rule.subtype, SUBTYPE_OPTIONS)}</td>
+    `;
+
+    DIMENSIONS.forEach(dim => {
+      const data = rule.thresholds[dim.key];
+      html += `
+        <td class="col-threshold-sub">
+          <input type="number" class="threshold-input" value="${data.manual}"
+            ${auditEditMode ? '' : 'disabled'}
+            onchange="updateAuditThreshold(${index}, '${dim.key}', 'manual', this.value)">
+        </td>
+        <td class="col-threshold-sub">
+          <input type="number" class="threshold-input" value="${data.auto}"
+            ${auditEditMode ? '' : 'disabled'}
+            onchange="updateAuditThreshold(${index}, '${dim.key}', 'auto', this.value)">
+        </td>
+        <td class="col-switch">
+          <label class="switch-mini warn" title="预警开关">
+            <input type="checkbox" ${data.warn ? 'checked' : ''}
+              ${auditEditMode ? '' : 'disabled'}
+              onchange="updateAuditSwitch(${index}, '${dim.key}', 'warn', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </td>
+        <td class="col-switch">
+          <label class="switch-mini danger" title="拦截开关">
+            <input type="checkbox" ${data.block ? 'checked' : ''}
+              ${auditEditMode ? '' : 'disabled'}
+              onchange="handleAuditBlockSwitch(${index}, '${dim.key}', this.checked, this)">
+            <span class="slider"></span>
+          </label>
+        </td>
+      `;
+    });
+
+    html += `<td class="col-actions">${renderAuditActions(index)}</td>`;
+
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('auditRuleCount').textContent = auditRules.length;
 }
 
-function renderDict() {
-  const container = document.getElementById('dictCategories');
-  let html = `
-    <div style="margin-bottom:var(--space-3);display:flex;gap:var(--space-3);align-items:center;">
-      <input type="text" class="dict-add-input" id="dictSearch" placeholder="搜索字典值..."
-             style="width:280px;" oninput="filterDict(this.value)">
-      <span style="font-size:12px;color:var(--text-tertiary);">全部值均可增删</span>
+function renderAuditField(field, index, value, options) {
+  if (!auditEditMode) {
+    return `<span class="readonly-text">${escapeHtml(value)}</span>`;
+  }
+
+  const isCombobox = ['project', 'nature', 'type', 'subtype'].includes(field);
+
+  if (isCombobox) {
+    return `
+      <div class="ant-select combobox" id="select-${field}-${index}">
+        <div class="ant-select-selector">
+          <input type="text" class="combobox-input" value="${escapeHtml(value)}"
+            onchange="updateAuditField(${index}, '${field}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();updateAuditField(${index}, '${field}', this.value);this.blur();}"
+            onclick="event.stopPropagation()">
+          <div class="combobox-arrow" onclick="event.stopPropagation();toggleAuditDropdown('${field}', ${index}, this.closest('.ant-select'))">
+            <svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="ant-select" id="select-${field}-${index}" onclick="toggleAuditDropdown('${field}', ${index}, this)">
+      <div class="ant-select-selector">
+        <span>${escapeHtml(value)}</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" style="margin-left:6px;color:var(--text-tertiary)"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      </div>
     </div>
   `;
-  for (const [key, items] of Object.entries(namingDict)) {
-    html += `
-      <div class="dict-category" data-dict-key="${key}">
-        <div class="dict-category-title">${escapeHtml(DICT_LABELS[key])}</div>
-        <div class="dict-category-body">
-          <div class="dict-tags" id="dictTags_${key}">
-            ${items.map(item => {
-              const val = getDictItemDisplay(item);
-              return `
-                <span class="dict-tag" data-val="${escapeHtml(val)}">
-                  ${escapeHtml(val)}
-                  <span class="remove" onclick="removeDictValue('${key}', this.parentNode.dataset.val)" title="删除">&times;</span>
-                </span>
-              `;
-            }).join('')}
-          </div>
-          <div class="dict-add-row">
-            <input type="text" class="dict-add-input" id="dictAdd_${key}" placeholder="添加新值..." onkeydown="if(event.key==='Enter')addDictValue('${key}')">
-            <button class="btn btn-primary btn-sm" onclick="addDictValue('${key}')">添加</button>
-          </div>
-        </div>
-      </div>
-    `;
+}
+
+function renderAuditActions(index) {
+  if (auditEditMode) {
+    return `<button class="btn btn-danger btn-icon btn-sm" onclick="deleteAuditRule(${index})" title="删除">${icons.trash2}</button>`;
   }
-  container.innerHTML = html;
+  return `<span class="readonly-text">-</span>`;
 }
 
-function filterDict(term) {
-  const t = term.trim().toLowerCase();
-  document.querySelectorAll('.dict-category').forEach(cat => {
-    const key = cat.dataset.dictKey;
-    const tags = cat.querySelectorAll('.dict-tag');
-    let hasMatch = false;
-    tags.forEach(tag => {
-      const val = tag.dataset.val.toLowerCase();
-      const show = !t || val.includes(t);
-      tag.style.display = show ? 'inline-flex' : 'none';
-      if (show) hasMatch = true;
-    });
-    cat.style.display = hasMatch || !t ? 'block' : 'none';
-  });
-}
-
-function addDictValue(key) {
-  const input = document.getElementById('dictAdd_' + key);
-  const val = input.value.trim();
-  if (!val) return;
-  if (dictHasValue(key, val)) { alert('该值已存在'); return; }
-  namingDict[key].push({
-    value: val,
-    source: 'custom',
-    createdAt: formatNow(),
-    createdBy: '当前用户'
-  });
-  renderDict();
-}
-
-// 检查字典值是否被任何规则矩阵引用
-function checkDictReference(dictKey, val) {
-  const refs = [];
-  autoRules.forEach(rule => {
-    const tpl = RULE_TEMPLATES[rule.templateId];
-    if (!tpl || !rule.matrix) return;
-    rule.matrix.forEach((row, idx) => {
-      const colKey = tpl.conditionColumns.find(c => c.dictKey === dictKey || c.key === dictKey)?.key;
-      if (!colKey) return;
-      const vals = row.conditions[colKey] || [];
-      if (vals.some(v => v.toLowerCase() === val.toLowerCase())) {
-        refs.push({ ruleId: rule.id, ruleName: tpl.name, rowIndex: idx + 1 });
-      }
-    });
-  });
-  return refs;
-}
-
-function removeDictValue(key, val) {
-  const item = findDictItem(key, val);
-  if (!item) return;
-
-  // 检查是否被矩阵引用
-  const refs = checkDictReference(key, val);
-  if (refs.length > 0) {
-    const refList = refs.map(r => '「' + r.ruleName + '」第' + r.rowIndex + '行').join('、');
-    if (!confirm('「' + val + '」正在被以下规则矩阵引用：\n' + refList + '\n\n删除后这些矩阵条件将失效，确定删除？')) {
-      return;
-    }
-  } else {
-    if (!confirm('确定删除字典值「' + val + '」？')) return;
+function getAuditDropdownPanel() {
+  let panel = document.getElementById('auditDropdownPanel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'auditDropdownPanel';
+    panel.className = 'audit-dropdown-panel';
+    document.body.appendChild(panel);
   }
-
-  namingDict[key] = namingDict[key].filter(item => {
-    const v = typeof item === 'string' ? item : item.value;
-    return v.toLowerCase() !== val.toLowerCase();
-  });
-  renderDict();
+  return panel;
 }
 
-// ===================== 生效范围标签渲染 =====================
-// scope 现在简化为平台数组，如 ['超算'] 或 ['超算', '阿里云']
-const SCOPE_PLATFORMS = ['超算', '阿里云'];
+function toggleAuditDropdown(field, index, el) {
+  const selectEl = el || document.getElementById(`select-${field}-${index}`);
+  if (!selectEl) return;
 
-function renderScopeTags(scope) {
-  const platforms = Array.isArray(scope) ? scope : [];
-  if (platforms.length === 0) {
-    return `<div class="scope-tags"><span class="scope-tag all">未选择平台</span></div>`;
-  }
-  const html = platforms.map(p =>
-    `<span class="scope-tag platform">${escapeHtml(p)}</span>`
-  ).join('');
-  return `<div class="scope-tags">${html}</div>`;
-}
+  const panel = getAuditDropdownPanel();
 
-// ===================== 自动化规则渲染 =====================
-function renderAutoRules() {
-  const container = document.getElementById('autoRuleList');
-  document.getElementById('autoRuleCount').textContent = autoRules.length;
-  if (autoRules.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="M4.93 19.07l2.83-2.83"></path><path d="M16.24 7.76l2.83-2.83"></path></svg>
-        <p>暂无自动化拦截规则</p>
-        <button class="btn btn-primary" onclick="addAutoRule()">创建第一条拦截规则</button>
-      </div>`;
+  // 如果点击的是当前已打开的下拉，则关闭
+  if (activeAuditDropdown && activeAuditDropdown.field === field && activeAuditDropdown.index === index) {
+    closeAuditDropdown();
     return;
   }
-  container.innerHTML = autoRules.map(rule => renderAutoRuleCard(rule)).join('');
-}
 
-function renderAutoRuleCard(rule) {
-  const isEditing = autoEditingId === rule.id;
-  const isExpanded = expandedIds.has(rule.id);
-  const tpl = RULE_TEMPLATES[rule.templateId];
-  if (!tpl) return '';
-  if (isEditing) return renderAutoRuleEditForm(rule, tpl);
-
-  const hasMatrix = tpl.conditionColumns.length > 0 && rule.matrix && rule.matrix.length > 0;
-  const tplIconMap = { queueTime: icons.clock, gpuUtil: icons.monitor, gpuCount: icons.layers };
-  const ruleIcon = tplIconMap[rule.templateId] || icons.shield;
-
-  return `
-    <div class="auto-rule-card" data-id="${rule.id}">
-      <div class="auto-rule-header" onclick="toggleExpand(${rule.id})">
-        <div class="auto-rule-toggle ${isExpanded ? 'is-expanded' : ''}">${icons.chevronRight}</div>
-        <div class="auto-rule-icon">${ruleIcon}</div>
-        <div class="auto-rule-title-box">
-          <div class="auto-rule-title">${escapeHtml(tpl.name)}</div>
-          ${renderScopeTags(rule.scope)}
-        </div>
-        <div class="auto-rule-switches" onclick="event.stopPropagation()">
-          <div class="switch-box">
-            <span class="switch-label">${icons.bell} 告警</span>
-            <button class="switch-track ${rule.alertOn ? 'is-on alert-on' : ''}"
-                    onclick="handleSwitch(${rule.id}, 'alert', ${!rule.alertOn})"
-                    title="${rule.alertOn ? '关闭告警' : '开启告警'}">
-              <div class="switch-thumb"></div>
-            </button>
-          </div>
-          <div class="switch-box">
-            <span class="switch-label">${icons.shield} 拦截</span>
-            <button class="switch-track ${rule.interceptOn ? 'is-on' : ''}"
-                    onclick="handleSwitch(${rule.id}, 'intercept', ${!rule.interceptOn})"
-                    title="${rule.interceptOn ? '关闭拦截' : '开启拦截'}">
-              <div class="switch-thumb"></div>
-            </button>
-          </div>
-        </div>
-        <div class="auto-rule-actions-top" onclick="event.stopPropagation()">
-          <button class="btn btn-ghost btn-icon btn-sm" onclick="editAutoRule(${rule.id})" title="编辑">${icons.pencil}</button>
-          <button class="btn btn-danger btn-icon btn-sm" onclick="deleteAutoRule(${rule.id})" title="删除">${icons.trash2}</button>
-        </div>
-      </div>
-      <div class="auto-rule-body ${isExpanded ? 'is-expanded' : ''}">
-        <div class="auto-rule-detail">
-          <!-- 规则描述 -->
-          <div class="detail-section">
-            <div class="detail-label">规则描述</div>
-            <div class="detail-desc">${escapeHtml(rule.description || tpl.description)}</div>
-          </div>
-
-          <!-- 生效范围 -->
-          <div class="detail-section">
-            <div class="detail-label">生效范围</div>
-            ${renderScopeTags(rule.scope)}
-          </div>
-
-          <!-- 条件矩阵 -->
-          <div class="detail-section">
-            <div class="detail-label">条件矩阵</div>
-            ${hasMatrix ? `
-            <table class="matrix-table">
-              <thead>
-                <tr>
-                  ${tpl.conditionColumns.map(col => `<th>${escapeHtml(col.label)}</th>`).join('')}
-                  <th style="width:90px;">阈值</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rule.matrix.map(row => `
-                  <tr>
-                    ${tpl.conditionColumns.map(col => {
-                      const vals = row.conditions[col.key] || ['*'];
-                      return `<td>
-                        <div class="matrix-conditions">
-                          ${vals.map(v => `
-                            <span class="matrix-condition-tag ${v === '*' ? 'wildcard' : ''}">${escapeHtml(v)}</span>
-                          `).join('')}
-                        </div>
-                      </td>`;
-                    }).join('')}
-                    <td class="matrix-threshold">${row.threshold !== null && row.threshold !== undefined && row.threshold !== '' ? row.threshold + ' ' + tpl.fixedParams[0].unit.replace('基础','') : '<span style="color:var(--text-tertiary);">使用基础阈值</span>'}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-            ` : `
-            <div class="detail-desc" style="color:var(--text-tertiary);">
-              未设置条件矩阵，将统一使用基础阈值进行拦截。
-            </div>
-            `}
-          </div>
-
-          <!-- 基础阈值 -->
-          <div class="detail-section">
-            <div class="detail-label">基础阈值</div>
-            <div class="fixed-params-grid">
-              ${tpl.fixedParams.map(fp => {
-                const val = rule.fixedParams[fp.key];
-                const hasValue = val !== null && val !== undefined && val !== '';
-                return `
-                <div class="fixed-param">
-                  <div class="fixed-param-label">${escapeHtml(fp.label)} ${fp.required === false ? '<span style="color:var(--text-tertiary);font-weight:400;">（非必填）</span>' : ''}</div>
-                  <div class="fixed-param-input-group">
-                    <span style="font-weight:700;color:var(--text-primary);">${hasValue ? val : '<span style="color:var(--text-tertiary);">未设置</span>'}</span>
-                    ${hasValue ? `<span class="fixed-param-unit">${escapeHtml(fp.unit)}</span>` : ''}
-                  </div>
-                </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>`;
-}
-
-function renderAutoRuleEditForm(rule, tpl) {
-  const hasMatrix = tpl.conditionColumns.length > 0;
-  const tplIconMap = { queueTime: icons.clock, gpuUtil: icons.monitor, gpuCount: icons.layers };
-  const ruleIcon = tplIconMap[rule.templateId] || icons.shield;
-
-  return `
-    <div class="auto-rule-card is-editing" id="autoEditCard_${rule.id}">
-      <div class="auto-rule-edit-body">
-        <!-- 规则名称与描述 -->
-        <div class="form-section">
-          <label class="form-label">规则名称</label>
-          <div style="font-size:15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:var(--space-2);">
-            <span style="font-size:20px;">${ruleIcon}</span>
-            <span>${escapeHtml(tpl.name)}</span>
-            <span style="font-size:12px;font-weight:500;color:var(--text-tertiary);background:var(--neutral-100);padding:2px 8px;border-radius:var(--radius-sm);">规则模板，不可修改</span>
-          </div>
-        </div>
-        <div class="form-section">
-          <label class="form-label">规则描述</label>
-          <textarea class="rule-desc-textarea" id="autoDesc_${rule.id}" placeholder="请输入规则描述">${escapeHtml(rule.description || tpl.description)}</textarea>
-        </div>
-
-        <!-- 生效范围 -->
-        <div class="form-section">
-          <label class="form-label">生效范围</label>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);">
-            <div style="flex:1;">${renderScopeTags(rule.scope)}</div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="openScopeModal('${rule.id}')">编辑生效范围</button>
-          </div>
-        </div>
-
-        <!-- 条件矩阵 -->
-        <div class="form-section">
-          <div class="matrix-section-title">
-            <span>条件矩阵</span>
-            <span style="font-size:12px;color:var(--text-tertiary);font-weight:400;">未设置条件矩阵时，统一使用基础阈值进行拦截；* 表示任意值</span>
-          </div>
-          <table class="matrix-table">
-            <thead>
-              <tr>
-                ${tpl.conditionColumns.map(col => `<th>${escapeHtml(col.label)}</th>`).join('')}
-                <th style="width:110px;">阈值</th>
-                <th style="width:80px;">操作</th>
-              </tr>
-            </thead>
-            <tbody id="matrixBody_${rule.id}">
-              ${renderMatrixEditRows(rule, tpl)}
-            </tbody>
-          </table>
-          <button class="btn btn-ghost btn-sm" style="margin-top:var(--space-2);color:var(--primary-600);border-color:var(--primary-100);background:var(--primary-50);" onclick="addMatrixRow(${rule.id})">
-            ${icons.plus} 添加条件行
-          </button>
-        </div>
-
-        <!-- 基础阈值 -->
-        <div class="form-section">
-          <label class="form-label">基础阈值 ${tpl.fixedParams[0].required === false ? '<span style="color:var(--text-tertiary);font-weight:400;">（非必填）</span>' : ''}</label>
-          <div class="fixed-params-grid">
-            ${tpl.fixedParams.map(fp => {
-              const val = rule.fixedParams[fp.key];
-              return `
-              <div class="fixed-param">
-                <div class="fixed-param-label">${escapeHtml(fp.label)} ${escapeHtml(fp.unit) ? '(' + escapeHtml(fp.unit) + ')' : ''}</div>
-                <div class="fixed-param-input-group">
-                  <input type="number" class="fixed-param-input" id="autoFp_${rule.id}_${fp.key}"
-                         value="${val !== null && val !== undefined && val !== '' ? val : ''}" placeholder="未设置">
-                </div>
-              </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button class="btn btn-ghost" onclick="cancelAutoEdit()">取消</button>
-          <button class="btn btn-primary" onclick="saveAutoRule('${rule.id}')">保存</button>
-        </div>
-      </div>
-    </div>`;
-}
-
-// ===================== 生效范围编辑器 =====================
-// scope 简化为平台数组，编辑器只提供两个 checkbox
-function renderScopeEditor(ruleId, scope) {
-  const platforms = Array.isArray(scope) ? scope : [];
-  return `
-    <div class="scope-selector" id="scopeEditor_${ruleId}">
-      <div class="scope-options">
-        ${SCOPE_PLATFORMS.map(p => `
-          <label class="scope-option ${platforms.includes(p) ? 'is-selected' : ''}"
-                 onclick="toggleScopePlatform('${ruleId}', '${p}', this)"
-                 data-platform="${escapeHtml(p)}">
-            <input type="checkbox" ${platforms.includes(p) ? 'checked' : ''}
-                   onclick="event.preventDefault();event.stopPropagation()">
-            ${escapeHtml(p)}
-          </label>
-        `).join('')}
-      </div>
-    </div>`;
-}
-
-function toggleScopePlatform(ruleId, platform, el) {
-  event.preventDefault();
-  const checkbox = el.querySelector('input[type="checkbox"]');
-  checkbox.checked = !checkbox.checked;
-  el.classList.toggle('is-selected', checkbox.checked);
-}
-
-function getScopeFromEditor(ruleId) {
-  const container = document.getElementById(`scopeEditor_${ruleId}`);
-  if (!container) return [];
-  const selected = [];
-  container.querySelectorAll('.scope-option').forEach(opt => {
-    const cb = opt.querySelector('input[type="checkbox"]');
-    const platform = opt.dataset.platform || opt.textContent.trim();
-    if (cb && cb.checked && SCOPE_PLATFORMS.includes(platform)) {
-      selected.push(platform);
-    }
-  });
-  return selected;
-}
-
-let editingScopeRuleId = null;
-
-function openScopeModal(ruleId) {
-  editingScopeRuleId = ruleId;
-  const rule = autoRules.find(r => r.id === parseInt(ruleId));
-  const scope = rule ? (rule.scope || []) : [];
-  document.getElementById('scopeModalBody').innerHTML = renderScopeEditor(ruleId, scope);
-  document.getElementById('scopeModal').classList.add('is-visible');
-}
-
-function closeScopeModal() {
-  document.getElementById('scopeModal').classList.remove('is-visible');
-  editingScopeRuleId = null;
-}
-
-function confirmScopeModal() {
-  if (!editingScopeRuleId) { closeScopeModal(); return; }
-  const newScope = getScopeFromEditor(editingScopeRuleId);
-  const rule = autoRules.find(r => r.id === parseInt(editingScopeRuleId));
-  if (rule) {
-    rule.scope = newScope;
-    if (autoEditingId === rule.id) {
-      renderAutoRules();
-    }
-  }
-  closeScopeModal();
-}
-
-// ===================== 条件矩阵编辑 =====================
-function renderMatrixEditRows(rule, tpl) {
-  if (!rule.matrix || rule.matrix.length === 0) {
-    return `<tr><td colspan="${tpl.conditionColumns.length + 2}" class="matrix-empty">暂无条件行，点击下方按钮添加</td></tr>`;
-  }
-  return rule.matrix.map((row, idx) => `
-    <tr class="matrix-edit-row" data-idx="${idx}">
-      ${tpl.conditionColumns.map(col => {
-        const val = (row.conditions[col.key] || []).join(', ');
-        return `<td>
-          <input type="text" class="matrix-cond-input" value="${escapeHtml(val)}"
-                 id="mtx_${rule.id}_${idx}_${col.key}"
-                 placeholder="* 或多个值用逗号分隔">
-          <div class="matrix-cond-hint">
-            <button type="button" class="btn btn-ghost btn-sm" style="padding:0;font-size:11px;color:var(--primary-600);border:none;background:transparent;"
-                    onclick="openCondDropdown('${rule.id}', ${idx}, '${col.key}', '${col.dictKey || ''}', null, this)">
-              [选择...]
-            </button>
-          </div>
-        </td>`;
-      }).join('')}
-      <td><input type="number" class="matrix-threshold-input" id="mtx_${rule.id}_${idx}_threshold" value="${row.threshold !== null && row.threshold !== undefined && row.threshold !== '' ? row.threshold : ''}" placeholder="基础阈值"></td>
-      <td class="matrix-actions">
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="moveMatrixRow(${rule.id}, ${idx}, -1)" title="上移" ${idx === 0 ? 'style="opacity:0.3;pointer-events:none;"' : ''}>&#8593;</button>
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="moveMatrixRow(${rule.id}, ${idx}, 1)" title="下移" ${idx === rule.matrix.length - 1 ? 'style="opacity:0.3;pointer-events:none;"' : ''}>&#8595;</button>
-        <button class="btn btn-danger btn-icon btn-sm" onclick="deleteMatrixRow(${rule.id}, ${idx})" title="删除">${icons.trash2}</button>
-      </td>
-    </tr>
-  `).join('');
-}
-
-// ===================== 条件值下拉面板 =====================
-function openCondDropdown(ruleId, rowIdx, colKey, dictKey, fixedOptions, btnEl) {
-  // 如果当前按钮的下拉已经打开，则关闭
-  if (activeCondBtn === btnEl) {
-    closeAllCondDropdowns();
-    return;
-  }
-  closeAllCondDropdowns();
-
-  const panel = document.createElement('div');
-  panel.className = 'cond-dropdown-panel is-visible';
-  panel.id = 'condDropdown_' + ruleId + '_' + rowIdx + '_' + colKey;
-
-  const inputId = 'mtx_' + ruleId + '_' + rowIdx + '_' + colKey;
-  const currentInput = document.getElementById(inputId);
-  const currentVals = currentInput ? currentInput.value.split(',').map(s => s.trim()).filter(Boolean) : [];
-
+  const rule = auditRules[index];
+  const value = rule[field];
   let options = [];
-  if (dictKey && namingDict[dictKey]) {
-    options = getDictValues(dictKey);
-  } else if (Array.isArray(fixedOptions)) {
-    options = fixedOptions;
-  } else {
-    // Fallback: look up options from rule template by column key
-    const rule = autoRules.find(r => r.id === parseInt(ruleId));
-    if (rule) {
-      const tpl = RULE_TEMPLATES[rule.templateId];
-      const col = tpl?.conditionColumns.find(c => c.key === colKey);
-      if (col && Array.isArray(col.options)) options = col.options;
-    }
-  }
+  if (field === 'datasource') options = Object.keys(DATA_SOURCE_MAP);
+  else if (field === 'project') options = PROJECT_OPTIONS;
+  else if (field === 'nature') options = NATURE_OPTIONS;
+  else if (field === 'type') options = TYPE_OPTIONS;
+  else if (field === 'subtype') options = SUBTYPE_OPTIONS;
+  else if (field === 'workspace') options = DATA_SOURCE_MAP[rule.datasource] || [];
 
-  let html = `<input type="text" class="cond-dropdown-search" placeholder="搜索..." oninput="filterCondDropdown(this)">`;
-  html += `<div class="cond-dropdown-list">`;
+  const optionsHtml = options.map(opt =>
+    `<div class="audit-dropdown-item ${opt === value ? 'selected' : ''}" onclick="selectAuditOption(${index}, '${field}', '${escapeHtml(opt)}')">${escapeHtml(opt)}</div>`
+  ).join('');
 
-  // "*" option
-  html += `
-    <label class="cond-dropdown-item">
-      <input type="checkbox" ${currentVals.includes('*') ? 'checked' : ''}
-             onchange="toggleCondValue('${inputId}', '*', this.checked)">
-      <span>* 任意 / 通配符</span>
-    </label>
-    <div class="cond-dropdown-divider"></div>
-  `;
+  panel.innerHTML = optionsHtml;
+  panel.classList.add('show');
+  activeAuditDropdown = { field, index, selectEl };
 
-  options.forEach(opt => {
-    html += `
-      <label class="cond-dropdown-item">
-        <input type="checkbox" ${currentVals.includes(opt) ? 'checked' : ''}
-               onchange="toggleCondValue('${inputId}', '${escapeHtml(opt)}', this.checked)">
-        <span>${escapeHtml(opt)}</span>
-      </label>
-    `;
-  });
-
-  html += `</div>`;
-
-  // Add new value (only for dict-backed columns)
-  if (dictKey && namingDict[dictKey]) {
-    html += `
-      <div class="cond-dropdown-divider"></div>
-      <div class="cond-dropdown-add">
-        <input type="text" placeholder="输入新值..." id="condAdd_${ruleId}_${rowIdx}_${colKey}"
-               onkeydown="if(event.key==='Enter'){addCondNewValue('${inputId}', '${dictKey}', '${colKey}', '${ruleId}', ${rowIdx});}">
-        <button class="btn btn-primary btn-sm" onclick="addCondNewValue('${inputId}', '${dictKey}', '${colKey}', '${ruleId}', ${rowIdx})">添加</button>
-      </div>
-    `;
-  }
-
-  panel.innerHTML = html;
-
-  // 挂载到 body 并使用 fixed 定位，避免被表格 overflow:hidden 裁剪
-  document.body.appendChild(panel);
-  const rect = btnEl.getBoundingClientRect();
+  // 定位：基于 select 元素视口位置
+  const rect = selectEl.getBoundingClientRect();
+  const panelWidth = Math.max(rect.width, 160);
   let left = rect.left;
   let top = rect.bottom + 4;
-  // 如果右侧超出视口，向左对齐
-  const panelWidth = 280;
-  if (left + panelWidth > window.innerWidth) {
+
+  // 右边界检测
+  if (left + panelWidth > window.innerWidth - 8) {
     left = Math.max(8, window.innerWidth - panelWidth - 8);
   }
-  // 如果下方超出视口，向上展开
-  const panelHeight = 260;
-  if (top + panelHeight > window.innerHeight) {
+  // 下边界检测
+  const panelHeight = Math.min(280, options.length * 36 + 16);
+  if (top + panelHeight > window.innerHeight - 8) {
     top = Math.max(8, rect.top - panelHeight - 4);
   }
-  panel.style.top = top + 'px';
+
   panel.style.left = left + 'px';
-
-  activeCondDropdown = panel;
-  activeCondBtn = btnEl;
+  panel.style.top = top + 'px';
+  panel.style.minWidth = rect.width + 'px';
 }
 
-function closeAllCondDropdowns() {
-  if (activeCondDropdown) {
-    activeCondDropdown.remove();
-    activeCondDropdown = null;
+function closeAuditDropdown() {
+  const panel = document.getElementById('auditDropdownPanel');
+  if (panel) panel.classList.remove('show');
+  activeAuditDropdown = null;
+}
+
+function selectAuditOption(index, field, value) {
+  auditRules[index][field] = value;
+  closeAuditDropdown();
+  if (field === 'datasource') {
+    const workspaces = DATA_SOURCE_MAP[value] || [];
+    auditRules[index].workspace = workspaces[0] || '';
+    regenerateAuditRuleId(index);
   }
-  activeCondBtn = null;
+  if (field === 'workspace') {
+    regenerateAuditRuleId(index);
+  }
+  renderAuditTable();
 }
 
-function filterCondDropdown(input) {
-  const term = input.value.trim().toLowerCase();
-  const items = input.parentNode.querySelectorAll('.cond-dropdown-item');
-  items.forEach(item => {
-    const txt = item.textContent.toLowerCase();
-    item.style.display = txt.includes(term) ? 'flex' : 'none';
+function regenerateAuditRuleId(index) {
+  const rule = auditRules[index];
+  const ds = rule.datasource;
+  const ws = rule.workspace;
+  let maxNum = 0;
+  auditRules.forEach((r, i) => {
+    if (i !== index && r.datasource === ds && r.workspace === ws) {
+      const match = r.id.match(/-(\d{3})$/);
+      if (match) maxNum = Math.max(maxNum, parseInt(match[1]));
+    }
   });
+  const newNum = String(maxNum + 1).padStart(3, '0');
+  rule.id = `${ds}-${ws}-${newNum}`;
 }
 
-function toggleCondValue(inputId, val, checked) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-  let vals = input.value.split(',').map(s => s.trim()).filter(Boolean);
+function updateAuditThreshold(index, dim, type, value) {
+  auditRules[index].thresholds[dim][type] = parseFloat(value) || 0;
+}
+
+function updateAuditField(index, field, value) {
+  auditRules[index][field] = value;
+
+  // 可编辑下拉字段：新值加入选项列表
+  if (['project', 'nature', 'type', 'subtype'].includes(field) && value.trim()) {
+    const arr = {
+      project: PROJECT_OPTIONS,
+      nature: NATURE_OPTIONS,
+      type: TYPE_OPTIONS,
+      subtype: SUBTYPE_OPTIONS
+    }[field];
+    if (arr && !arr.includes(value)) {
+      arr.push(value);
+      arr.sort();
+    }
+  }
+
+  if (field === 'datasource') {
+    auditRules[index].workspace = (DATA_SOURCE_MAP[value] || [])[0] || '';
+    renderAuditTable();
+  }
+}
+
+function updateAuditSwitch(index, dim, switchType, checked) {
+  auditRules[index].thresholds[dim][switchType] = checked;
+}
+
+function handleAuditBlockSwitch(index, dim, checked, el) {
   if (checked) {
-    if (!vals.includes(val)) vals.push(val);
-  } else {
-    vals = vals.filter(v => v !== val);
-  }
-  input.value = vals.join(', ');
-}
-
-function addCondNewValue(inputId, dictKey, colKey, ruleId, rowIdx) {
-  const addInputId = 'condAdd_' + ruleId + '_' + rowIdx + '_' + colKey;
-  const addInput = document.getElementById(addInputId);
-  if (!addInput) return;
-  const val = addInput.value.trim();
-  if (!val) return;
-
-  // Add to dict if applicable
-  if (dictKey && namingDict[dictKey] && !dictHasValue(dictKey, val)) {
-    namingDict[dictKey].push({
-      value: val,
-      source: 'custom',
-      createdAt: formatNow(),
-      createdBy: '当前用户'
-    });
-    renderDict();
-  }
-
-  toggleCondValue(inputId, val, true);
-  addInput.value = '';
-
-  // Refresh dropdown
-  if (activeCondBtn) {
-    const rule = autoRules.find(r => r.id === parseInt(ruleId));
-    const tpl = rule ? RULE_TEMPLATES[rule.templateId] : null;
-    const col = tpl ? tpl.conditionColumns.find(c => c.key === colKey) : null;
-    openCondDropdown(ruleId, rowIdx, colKey, dictKey, col?.options || null, activeCondBtn);
-  }
-}
-
-// ===================== 矩阵行操作 =====================
-function addMatrixRow(ruleId) {
-  const rule = autoRules.find(r => r.id === parseInt(ruleId));
-  if (!rule) return;
-  const tpl = RULE_TEMPLATES[rule.templateId];
-  const conditions = {};
-  tpl.conditionColumns.forEach(col => { conditions[col.key] = ['*']; });
-  rule.matrix = rule.matrix || [];
-  rule.matrix.push({ conditions, threshold: '' });
-  renderAutoRules();
-}
-
-function deleteMatrixRow(ruleId, idx) {
-  const rule = autoRules.find(r => r.id === parseInt(ruleId));
-  if (!rule || !rule.matrix) return;
-  rule.matrix.splice(idx, 1);
-  renderAutoRules();
-}
-
-function moveMatrixRow(ruleId, idx, dir) {
-  const rule = autoRules.find(r => r.id === parseInt(ruleId));
-  if (!rule || !rule.matrix) return;
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= rule.matrix.length) return;
-  const tmp = rule.matrix[idx];
-  rule.matrix[idx] = rule.matrix[newIdx];
-  rule.matrix[newIdx] = tmp;
-  renderAutoRules();
-}
-
-// ===================== 展开/折叠/开关 =====================
-function toggleExpand(ruleId) {
-  if (autoEditingId !== null) return;
-  if (expandedIds.has(ruleId)) expandedIds.delete(ruleId);
-  else expandedIds.add(ruleId);
-  renderAutoRules();
-}
-
-function handleSwitch(ruleId, type, turnOn) {
-  if (turnOn) {
-    const rule = autoRules.find(r => r.id === ruleId);
-    pendingSwitch = { ruleId, type, turnOn };
-    document.getElementById('modalActionType').textContent = type === 'alert' ? '告警' : '拦截';
-    document.getElementById('modalRuleName').textContent = rule ? RULE_TEMPLATES[rule.templateId].name : '--';
+    el.checked = false;
+    auditPendingSwitch = { index, dim, checked: true };
+    document.getElementById('modalActionType').textContent = '拦截';
+    document.getElementById('modalRuleName').textContent = `${auditRules[index].id} · ${DIMENSIONS.find(d => d.key === dim).label}`;
     document.getElementById('passwordInput').value = '';
     document.getElementById('passwordModal').classList.add('is-visible');
     setTimeout(() => document.getElementById('passwordInput').focus(), 100);
   } else {
-    const rule = autoRules.find(r => r.id === ruleId);
-    if (rule) { if (type === 'alert') rule.alertOn = false; else rule.interceptOn = false; renderAutoRules(); }
+    auditRules[index].thresholds[dim].block = false;
+    renderAuditTable();
   }
 }
 
 function closePasswordModal() {
   document.getElementById('passwordModal').classList.remove('is-visible');
-  pendingSwitch = null;
+  auditPendingSwitch = null;
 }
 
-function confirmPassword() {
-  const password = document.getElementById('passwordInput').value.trim();
-  if (!password) { alert('请输入密码'); document.getElementById('passwordInput').focus(); return; }
-  if (password !== 'admin123') {
-    alert('密码错误，请重新输入');
-    document.getElementById('passwordInput').value = '';
-    document.getElementById('passwordInput').focus();
-    return;
-  }
-  if (pendingSwitch) {
-    const rule = autoRules.find(r => r.id === pendingSwitch.ruleId);
-    if (rule) { if (pendingSwitch.type === 'alert') rule.alertOn = true; else rule.interceptOn = true; renderAutoRules(); }
-  }
-  closePasswordModal();
+function enterAuditEditMode() {
+  auditEditMode = true;
+  document.getElementById('btnAuditEnterEdit').style.display = 'none';
+  document.getElementById('btnAuditSaveAll').style.display = 'inline-flex';
+  document.getElementById('btnAuditCancelEdit').style.display = 'inline-flex';
+  document.getElementById('auditEditBadge').style.display = 'inline-flex';
+  renderAuditTable();
 }
 
-// ===================== 新增/编辑/保存/删除规则 =====================
-const TEMPLATE_OPTIONS = [
-  { id: 'queueTime', label: '排队时间检查' },
-  { id: 'gpuUtil', label: 'GPU利用率检查' },
-  { id: 'gpuCount', label: '用卡数量检查' }
-];
+function cancelAuditEditMode() {
+  auditEditMode = false;
+  document.getElementById('btnAuditEnterEdit').style.display = 'inline-flex';
+  document.getElementById('btnAuditSaveAll').style.display = 'none';
+  document.getElementById('btnAuditCancelEdit').style.display = 'none';
+  document.getElementById('auditEditBadge').style.display = 'none';
+  renderAuditTable();
+}
 
-function addAutoRule() {
-  if (autoEditingId !== null) return;
-  // Show template selector via simple prompt for now
-  const opts = TEMPLATE_OPTIONS.map(t => t.id + ': ' + t.label).join('\n');
-  const choice = prompt('请选择规则模板：\n' + opts + '\n\n输入模板ID（如：gpuUtil）：');
-  if (!choice) return;
-  const tplId = choice.trim();
-  if (!RULE_TEMPLATES[tplId]) { alert('无效的模板ID'); return; }
+function showAuditSaveModal() {
+  document.getElementById('auditSaveModal').classList.add('is-visible');
+}
 
-  const tpl = RULE_TEMPLATES[tplId];
-  const newId = Math.max(...autoRules.map(r => typeof r.id === 'number' ? r.id : 0), 0) + 1;
-  const fixedParams = {};
-  tpl.fixedParams.forEach(fp => { fixedParams[fp.key] = fp.default; });
+function closeAuditSaveModal() {
+  document.getElementById('auditSaveModal').classList.remove('is-visible');
+}
 
-  autoRules.push({
-    id: newId,
-    templateId: tplId,
-    alertOn: false,
-    interceptOn: false,
-    fixedParams,
-    matrix: [],
-    scope: []
+function confirmAuditSave() {
+  const now = new Date();
+  const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  auditRules.forEach(rule => {
+    rule.updatedAt = timeStr;
+    rule.updatedBy = '当前用户';
   });
-  autoEditingId = newId;
-  renderAutoRules();
-  setTimeout(() => { const card = document.getElementById('autoEditCard_' + newId); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+
+  auditEditMode = false;
+  document.getElementById('btnAuditEnterEdit').style.display = 'inline-flex';
+  document.getElementById('btnAuditSaveAll').style.display = 'none';
+  document.getElementById('btnAuditCancelEdit').style.display = 'none';
+  document.getElementById('auditEditBadge').style.display = 'none';
+
+  renderAuditTable();
+  closeAuditSaveModal();
 }
 
-function editAutoRule(id) {
-  autoEditingId = id;
-  renderAutoRules();
-  setTimeout(() => { const card = document.getElementById('autoEditCard_' + id); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
-}
+function addAuditRule() {
+  if (!auditEditMode) {
+    enterAuditEditMode();
+  }
 
-function cancelAutoEdit() {
-  autoEditingId = null;
-  renderAutoRules();
-}
+  const datasource = 'PPU';
+  const workspace = DATA_SOURCE_MAP['PPU'][0];
 
-function saveAutoRule(tempId) {
-  const rule = autoRules.find(r => r.id === parseInt(tempId));
-  if (!rule) return;
-  const tpl = RULE_TEMPLATES[rule.templateId];
-
-  // Save fixed params (allow empty for non-required)
-  tpl.fixedParams.forEach(fp => {
-    const el = document.getElementById('autoFp_' + tempId + '_' + fp.key);
-    if (el) {
-      if (el.value.trim() === '') {
-        rule.fixedParams[fp.key] = null;
-      } else {
-        const v = parseFloat(el.value);
-        rule.fixedParams[fp.key] = isNaN(v) ? null : v;
-      }
+  let maxNum = 0;
+  auditRules.forEach(r => {
+    if (r.datasource === datasource && r.workspace === workspace) {
+      const match = r.id.match(/-(\d{3})$/);
+      if (match) maxNum = Math.max(maxNum, parseInt(match[1]));
     }
   });
+  const newNum = String(maxNum + 1).padStart(3, '0');
 
-  // Save description
-  const descEl = document.getElementById('autoDesc_' + tempId);
-  if (descEl) {
-    rule.description = descEl.value.trim();
-  }
+  const now = new Date();
+  const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
-  // Save matrix
-  if (rule.matrix) {
-    rule.matrix.forEach((row, idx) => {
-      tpl.conditionColumns.forEach(col => {
-        const el = document.getElementById('mtx_' + tempId + '_' + idx + '_' + col.key);
-        if (el) {
-          const vals = el.value.split(',').map(s => s.trim()).filter(Boolean);
-          row.conditions[col.key] = vals.length > 0 ? vals : ['*'];
-        }
-      });
-      const thEl = document.getElementById('mtx_' + tempId + '_' + idx + '_threshold');
-      if (thEl) {
-        if (thEl.value.trim() === '') {
-          row.threshold = null;
-        } else {
-          const v = parseFloat(thEl.value);
-          row.threshold = isNaN(v) ? null : v;
-        }
-      }
-    });
-  }
+  const newRule = {
+    id: `${datasource}-${workspace}-${newNum}`,
+    datasource: datasource,
+    workspace: workspace,
+    project: PROJECT_OPTIONS[0],
+    nature: NATURE_OPTIONS[0],
+    type: TYPE_OPTIONS[0],
+    subtype: SUBTYPE_OPTIONS[0],
+    thresholds: {
+      card: { manual: 0, auto: 0, warn: false, block: false },
+      days: { manual: 0, auto: 0, warn: false, block: false },
+      freq: { manual: 0, auto: 0, warn: false, block: false },
+      gpu: { manual: 0, auto: 0, warn: false, block: false }
+    },
+    updatedAt: timeStr,
+    updatedBy: '当前用户'
+  };
 
-  autoEditingId = null;
-  renderAutoRules();
+  auditRules.push(newRule);
+  renderAuditTable();
+
+  setTimeout(() => {
+    const rows = document.querySelectorAll('#auditTableBody tr');
+    if (rows.length > 0) {
+      rows[rows.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 100);
 }
 
-function deleteAutoRule(id) {
-  if (!confirm('确定删除此自动化拦截规则？')) return;
-  autoRules = autoRules.filter(r => r.id !== id);
-  expandedIds.delete(id);
-  if (autoEditingId === id) autoEditingId = null;
-  renderAutoRules();
-}
-
-function formatNow() {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' +
-    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+function deleteAuditRule(index) {
+  if (confirm('确定删除该规则吗？')) {
+    auditRules.splice(index, 1);
+    renderAuditTable();
+  }
 }
 
 // ===================== 白名单（全新设计） =====================
@@ -2536,25 +1939,35 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+function formatNow() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' +
+    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+}
+
 window.onclick = function(e) {
   const passwordModal = document.getElementById('passwordModal');
   const addWhitelistModal = document.getElementById('addWhitelistModal');
-  const scopeModal = document.getElementById('scopeModal');
+  const auditSaveModal = document.getElementById('auditSaveModal');
   if (e.target === passwordModal) closePasswordModal();
   if (e.target === addWhitelistModal) closeAddWhitelistModal();
-  if (e.target === scopeModal) closeScopeModal();
+  if (e.target === auditSaveModal) closeAuditSaveModal();
 
-  // 点击条件矩阵下拉外部时关闭下拉
-  if (activeCondDropdown && !activeCondDropdown.contains(e.target) && e.target !== activeCondBtn) {
-    closeAllCondDropdowns();
+  // 点击审核规则下拉外部时关闭下拉
+  if (activeAuditDropdown) {
+    const panel = document.getElementById('auditDropdownPanel');
+    const isInsideSelect = e.target.closest('.ant-select');
+    const isInsidePanel = panel && panel.contains(e.target);
+    if (!isInsideSelect && !isInsidePanel) {
+      closeAuditDropdown();
+    }
   }
 };
 
 // 初始化
 renderRules();
-renderAutoRules();
+renderAuditTable();
 renderWhitelist();
-renderDict();
 </script>
 </body>
 </html>

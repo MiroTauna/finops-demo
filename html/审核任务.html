@@ -444,6 +444,30 @@
     justify-content: center;
   }
   .confirm-modal .confirm-actions button { min-width: 100px; }
+  /* ===== 检查异常 badge ===== */
+  .fail-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--danger-50);
+    color: var(--danger-500);
+  }
+  .fail-count-badge.is-zero {
+    background: var(--bg-hover);
+    color: var(--text-tertiary);
+  }
+  .fail-count-badge.is-empty {
+    background: transparent;
+    color: var(--text-tertiary);
+    font-weight: 400;
+  }
+
   /* ===== Escalation Status Tags ===== */
   .escalation-badge {
     display: inline-flex;
@@ -537,6 +561,78 @@
   .history-type-tag.admin {
     background: var(--info-50);
     color: var(--info-500);
+  }
+  /* ===== Batch Audit ===== */
+  .batch-action-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+  }
+  .batch-action-bar.open {
+    display: flex;
+  }
+  .batch-action-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .batch-action-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--brand-100);
+    color: var(--brand-700);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .batch-action-btns {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .row-checkbox-cell {
+    width: 40px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .row-checkbox-cell input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--brand-700);
+  }
+  .task-table th.row-checkbox-cell {
+    padding: 12px 8px;
+  }
+
+  .task-list-preview {
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--bg-hover);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    margin: var(--space-4) 0;
+  }
+  .task-list-preview li {
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .task-list-preview li:last-child {
+    border-bottom: none;
   }
 </style>
 </head>
@@ -682,6 +778,14 @@
       </select>
     </div>
     <div class="filter-group">
+      <label>检查异常</label>
+      <select id="failCountFilter" onchange="onFailCountFilterChange()">
+        <option value="">请选择</option>
+        <option value="zero">无异常</option>
+        <option value="empty">暂无数据</option>
+      </select>
+    </div>
+    <div class="filter-group">
       <label>GPU卡数</label>
       <div class="range-picker">
         <div class="range-picker-trigger" onclick="toggleGPUPanel()">
@@ -717,6 +821,10 @@
       <input type="checkbox" id="filterFavorite">
       <label for="filterFavorite">我收藏的</label>
     </div>
+    <div class="checkbox-wrap">
+      <input type="checkbox" id="filterUntracked">
+      <label for="filterUntracked">我的未追踪审核</label>
+    </div>
     <div class="filter-search-box">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <input type="text" placeholder="搜索任务名称、任务ID、创建人、审核人">
@@ -726,25 +834,42 @@
   </div>
 </div>
 
+<!-- Batch Action Bar -->
+<div class="batch-action-bar" id="batchActionBar">
+  <div class="batch-action-info">
+    <span>已选择</span>
+    <span class="batch-action-count" id="batchActionCount">0</span>
+    <span>项任务</span>
+  </div>
+  <div class="batch-action-btns">
+    <button class="btn btn-secondary" onclick="clearBatchSelection()">取消选择</button>
+    <button class="btn btn-primary" onclick="openBatchAuditDrawer()">批量审核</button>
+  </div>
+</div>
+
 <!-- 表格区域 -->
 <div class="table-scroll-wrapper">
   <table class="task-table">
     <thead>
       <tr>
+        <th class="row-checkbox-cell"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)"></th>
         <th style="width: var(--task-name-col-width);">任务名称</th>
         <th>任务状态</th><th>创建人</th><th>工作空间</th>
         <th>GPU卡数</th>
         <th class="sortable-th" onclick="toggleSort('createTime')" id="th_createTime">创建时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
         <th class="sortable-th" onclick="toggleSort('startTime')" id="th_startTime">启动时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
         <th class="sortable-th" onclick="toggleSort('endTime')" id="th_endTime">结束时间<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
-        <th>AI审核建议</th><th>审核人</th><th>最新问题分类</th>
+        <th>AI审核建议</th>
+        <th class="sortable-th" onclick="toggleSort('failCount')" id="th_failCount">检查异常<span class="sort-icon"><svg class="both-arrows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5"/></svg><svg class="asc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6 6-6-6"/></svg><svg class="desc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></th>
+        <th>审核人</th><th>最新问题分类</th>
         <th>最新审核结论</th><th>拦截项</th><th>任务最新审核时间</th>
         <th style="width: var(--action-col-width);">任务操作</th>
       </tr>
     </thead>
     <tbody id="taskTableBody">
       <!-- 任务1：待审核，运行中 -->
-      <tr data-task-id="t-20260510001" class="primary-row" data-gpu-cards="128" data-create-time="2026-05-10 08:32" data-start-time="2026-05-10 10:38" data-end-time="">
+      <tr data-task-id="t-20260510001" class="primary-row" data-audit-status="pending" data-gpu-cards="128" data-create-time="2026-05-10 08:32" data-start-time="2026-05-10 10:38" data-end-time="">
+        <td class="row-checkbox-cell"><input type="checkbox" class="row-checkbox" data-task-id="t-20260510001" onchange="onRowCheckboxChange(this)"></td>
         <td class="task-name-cell">
           <div class="task-name-wrapper">
             <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
@@ -766,16 +891,18 @@
         <td class="nowrap-cell">2026-05-10 08:32</td>
         <td class="nowrap-cell">2026-05-10 10:38</td><td class="nowrap-cell">--</td>
         <td><div class="machine-text" title="建议重点检查运行时长、GPU利用率、是否存在多组对比实验">建议重点检查运行时长...</div></td>
+        <td class="nowrap-cell"><span class="fail-count-badge" data-fail-count="0">0</span></td>
         <td>--</td><td>--</td>
         <td><span class="conclusion-badge pending">未审核</span></td>
         <td class="intercept-cell">--</td>
         <td class="nowrap-cell">--</td>
         <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260510001', 'yolov8-large-train-v3')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260510001', 'yolov8-large-train-v3')">上升复核</button></div></td>
       </tr>
-      <tr class="secondary-row" data-parent="t-20260510001"><td colspan="16"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>--</td><td>运行中</td><td>--</td><td>未审核</td><td>--</td><td>--</td></tr></tbody></table></div></td></tr>
+      <tr class="secondary-row" data-parent="t-20260510001"><td colspan="17"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>--</td><td>运行中</td><td>--</td><td>未审核</td><td>--</td><td>--</td></tr></tbody></table></div></td></tr>
 
       <!-- 任务2：已拦截 -->
-      <tr data-task-id="t-20260509018" class="primary-row" data-gpu-cards="512" data-create-time="2026-05-09 14:20" data-start-time="2026-05-09 14:50" data-end-time="2026-05-11 15:05">
+      <tr data-task-id="t-20260509018" class="primary-row" data-audit-status="audited" data-gpu-cards="512" data-create-time="2026-05-09 14:20" data-start-time="2026-05-09 14:50" data-end-time="2026-05-11 15:05">
+        <td class="row-checkbox-cell"><input type="checkbox" class="row-checkbox" data-task-id="t-20260509018" onchange="onRowCheckboxChange(this)"></td>
         <td class="task-name-cell">
           <div class="task-name-wrapper">
             <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
@@ -797,16 +924,18 @@
         <td class="nowrap-cell">2026-05-09 14:20</td>
         <td class="nowrap-cell">2026-05-09 14:50</td><td class="nowrap-cell">2026-05-11 15:05</td>
         <td><div class="machine-text" title="运行时长超限48h、GPU利用率52%，建议沟通优化">运行时长超限48h、GPU利用率52%...</div></td>
+        <td class="nowrap-cell"><span class="fail-count-badge" data-fail-count="0">0</span></td>
         <td>张伟</td><td>训练任务GPU利用率低于70%</td>
         <td><span class="conclusion-badge reject">异常任务，审核拦截</span></td>
         <td class="intercept-cell" title="实验任务运行时间超过3天 &middot; GPU利用率低于70%">实验任务运行时间超过3天 &middot; GPU...</td>
         <td class="nowrap-cell">2026-05-11 14:30</td>
         <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260509018', 'resnet50-imagenet-epoch300')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260509018', 'resnet50-imagenet-epoch300')">上升复核</button></div></td>
       </tr>
-      <tr class="secondary-row" data-parent="t-20260509018"><td colspan="16"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><div style="margin-bottom:8px; padding:8px 12px; background:var(--warning-50); border:1px solid #fcd34d; border-radius:6px; font-size:12px; color:var(--warning-500);">该任务已上升审核，待管理员复核</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>张伟</td><td>运行中</td><td>训练任务GPU利用率低于70%</td><td><span style="color:#b91c1c;">已拦截</span></td><td>2026-05-11 14:30</td><td><button class="text-action-btn secondary" style="font-size:11px;" onclick="openAuditDetailDrawer('t-20260509018', 'resnet50-imagenet-epoch300', '2026-05-11-1430')">查看</button></td></tr></tbody></table></div></td></tr>
+      <tr class="secondary-row" data-parent="t-20260509018"><td colspan="17"><div class="secondary-content"><div style="font-weight:600; margin-bottom:8px;">历史审核记录</div><div style="margin-bottom:8px; padding:8px 12px; background:var(--warning-50); border:1px solid #fcd34d; border-radius:6px; font-size:12px; color:var(--warning-500);">该任务已上升审核，待管理员复核</div><table class="history-table"><thead><tr><th>审核人</th><th>审核时状态</th><th>问题分类</th><th>审核结论</th><th>审核时间</th><th>操作</th></tr></thead><tbody><tr><td>张伟</td><td>运行中</td><td>训练任务GPU利用率低于70%</td><td><span style="color:#b91c1c;">已拦截</span></td><td>2026-05-11 14:30</td><td><button class="text-action-btn secondary" style="font-size:11px;" onclick="openAuditDetailDrawer('t-20260509018', 'resnet50-imagenet-epoch300', '2026-05-11-1430')">查看</button></td></tr></tbody></table></div></td></tr>
 
       <!-- 任务3：待审核，排队中 -->
-      <tr data-task-id="t-20260510012" class="primary-row" data-gpu-cards="256" data-create-time="2026-05-10 09:00" data-start-time="" data-end-time="">
+      <tr data-task-id="t-20260510012" class="primary-row" data-audit-status="pending" data-gpu-cards="256" data-create-time="2026-05-10 09:00" data-start-time="" data-end-time="">
+        <td class="row-checkbox-cell"><input type="checkbox" class="row-checkbox" data-task-id="t-20260510012" onchange="onRowCheckboxChange(this)"></td>
         <td class="task-name-cell">
           <div class="task-name-wrapper">
             <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
@@ -828,16 +957,18 @@
         <td class="nowrap-cell">2026-05-10 09:00</td>
         <td class="nowrap-cell">--</td><td class="nowrap-cell">--</td>
         <td><div class="machine-text" title="无预检违规，建议确认排队时长和资源优先级">无预检违规，建议确认排队时长...</div></td>
+        <td class="nowrap-cell"><span class="fail-count-badge" data-fail-count="0">0</span></td>
         <td>--</td><td>--</td>
         <td><span class="conclusion-badge pending">审核时已停止</span></td>
         <td class="intercept-cell">--</td>
         <td class="nowrap-cell">--</td>
         <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260510012', 'whisper-large-v3-asr')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260510012', 'whisper-large-v3-asr')">上升复核</button></div></td>
       </tr>
-      <tr class="secondary-row" data-parent="t-20260510012"><td colspan="16"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">暂无历史审核记录</div></div></td></tr>
+      <tr class="secondary-row" data-parent="t-20260510012"><td colspan="17"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">暂无历史审核记录</div></div></td></tr>
 
       <!-- 任务4：已通过 -->
-      <tr data-task-id="t-20260508042" class="primary-row" data-gpu-cards="64" data-create-time="2026-05-08 11:30" data-start-time="2026-05-08 12:42" data-end-time="2026-05-09 12:42">
+      <tr data-task-id="t-20260508042" class="primary-row" data-audit-status="audited" data-gpu-cards="64" data-create-time="2026-05-08 11:30" data-start-time="2026-05-08 12:42" data-end-time="2026-05-09 12:42">
+        <td class="row-checkbox-cell"><input type="checkbox" class="row-checkbox" data-task-id="t-20260508042" onchange="onRowCheckboxChange(this)"></td>
         <td class="task-name-cell">
           <div class="task-name-wrapper">
             <span class="expand-btn" data-expand="false" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;padding:2px 4px;border-radius:4px;">
@@ -859,13 +990,14 @@
         <td class="nowrap-cell">2026-05-08 11:30</td>
         <td class="nowrap-cell">2026-05-08 12:42</td><td class="nowrap-cell">2026-05-09 12:42</td>
         <td><div class="machine-text" title="任务运行24h符合预期，资源利用率良好">任务运行24h符合预期，资源利用率良...</div></td>
+        <td class="nowrap-cell"><span class="fail-count-badge" data-fail-count="0">0</span></td>
         <td>王静</td><td>有效任务</td>
         <td><span class="conclusion-badge pass">有效任务，审核通过</span></td>
         <td class="intercept-cell">--</td>
         <td class="nowrap-cell">2026-05-09 10:15</td>
         <td class="action-col"><div class="text-action-btns"><button class="text-action-btn" onclick="openAuditDrawer('t-20260508042', 'diffusion-sd-xl-lora')">审核</button><button class="text-action-btn secondary" onclick="openEscalateModal('t-20260508042', 'diffusion-sd-xl-lora')">上升复核</button></div></td>
       </tr>
-      <tr class="secondary-row" data-parent="t-20260508042"><td colspan="16"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">通过记录：第一次审核直接通过</div></div></td></tr>
+      <tr class="secondary-row" data-parent="t-20260508042"><td colspan="17"><div class="secondary-content"><div class="intercept-cell" style="width:auto;">通过记录：第一次审核直接通过</div></div></td></tr>
     </tbody>
   </table>
 </div>
@@ -1017,6 +1149,74 @@
     <div class="confirm-actions">
       <button class="btn btn-secondary" onclick="closeForceInterceptModal()">取消</button>
       <button class="btn btn-danger" onclick="confirmForceIntercept()">确认拦截</button>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Audit Error Modal -->
+<div class="confirm-modal-overlay" id="batchAuditErrorModal">
+  <div class="confirm-modal">
+    <div class="confirm-icon-wrap" style="background: var(--warning-50); color: var(--warning-500);">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    </div>
+    <h3>无法批量审核</h3>
+    <p id="batchAuditErrorText">--</p>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" onclick="closeBatchAuditErrorModal()">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Audit Drawer -->
+<div class="drawer-overlay" id="batchAuditDrawer">
+  <div class="drawer audit-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div class="drawer-title" id="batchAuditDrawerTitle">批量审核</div>
+        <div class="drawer-subtitle" id="batchAuditDrawerSubtitle">已选择 0 个任务</div>
+      </div>
+      <button class="drawer-close" onclick="closeBatchAuditDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="drawer-body">
+      <!-- 选中任务 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>选中任务</h3>
+          <span class="section-hint" id="batchAuditTaskCount">0 个任务</span>
+        </div>
+        <ul class="task-list-preview" id="batchAuditTaskList" style="max-height: 160px; margin: 0;"></ul>
+      </div>
+
+      <!-- 共同异常提示 -->
+      <div class="audit-section" id="batchAuditFailSection" style="display:none;">
+        <div class="audit-section-header">
+          <h3>共同检查异常</h3>
+          <span class="section-hint">所有选中任务均存在</span>
+        </div>
+        <div class="auto-check-list" id="batchAuditFailList"></div>
+      </div>
+
+      <!-- 人工审核规则 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>人工审核规则</h3>
+          <span class="section-hint">将统一应用于所有选中任务</span>
+        </div>
+        <div class="manual-rule-group" id="batchManualRuleGroup"></div>
+      </div>
+
+      <!-- 审核备注 -->
+      <div class="audit-section">
+        <div class="audit-section-header">
+          <h3>审核备注</h3>
+          <span class="section-hint">可选</span>
+        </div>
+        <textarea class="textarea" id="batchAuditRemark" placeholder="填写统一的审核备注（可选）..."></textarea>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="closeBatchAuditDrawer()">取消</button>
+      <button class="btn btn-primary" onclick="submitBatchAudit()">提交批量审核</button>
     </div>
   </div>
 </div>
@@ -1289,6 +1489,53 @@
     }
   });
 
+  // ===== Fail Count Logic =====
+  function getFailCount(taskId) {
+    const results = autoCheckResults[taskId];
+    if (!results || results.length === 0) return null;
+    return results.filter(r => r.pass === false).length;
+  }
+
+  function getFailItems(taskId) {
+    const results = autoCheckResults[taskId];
+    if (!results || results.length === 0) return null;
+    const failItems = results
+      .filter(r => r.pass === false)
+      .map(r => {
+        const rule = auditRuleConfig.autoRules.find(rule => rule.id === r.id);
+        return rule ? rule.name : r.id;
+      });
+    return failItems.length > 0 ? failItems : [];
+  }
+
+  function renderFailCountBadges() {
+    document.querySelectorAll('#taskTableBody .primary-row').forEach(row => {
+      const taskId = row.getAttribute('data-task-id');
+      const badge = row.querySelector('.fail-count-badge');
+      if (!badge) return;
+
+      const failCount = getFailCount(taskId);
+      const failItems = getFailItems(taskId);
+      if (failCount === null) {
+        badge.textContent = '暂无数据';
+        badge.setAttribute('data-fail-count', '');
+        badge.removeAttribute('title');
+        badge.classList.add('is-empty');
+        badge.classList.remove('is-zero');
+      } else {
+        badge.textContent = failCount;
+        badge.setAttribute('data-fail-count', failCount);
+        if (failItems && failItems.length > 0) {
+          badge.setAttribute('title', failItems.map(item => item + '不通过').join('、'));
+        } else {
+          badge.removeAttribute('title');
+        }
+        badge.classList.toggle('is-zero', failCount === 0);
+        badge.classList.remove('is-empty');
+      }
+    });
+  }
+
   // ===== Pagination =====
   let paginationState = {
     currentPage: 1,
@@ -1409,12 +1656,20 @@
   // ===== Audit Rule Config (from admin settings) =====
   const auditRuleConfig = {
     autoRules: [
-      { id: 'name_check', name: '任务名称符合命名规范', description: '检查任务名称是否包含版本号和模型类型标识' },
-      { id: 'resource_match', name: '资源申请量与实际需求匹配', description: '对比历史同类任务的资源使用量评估' },
-      { id: 'runtime_check', name: '运行时长在合理范围内', description: '检查运行时长是否超过同类任务均值±2σ' },
-      { id: 'duplicate_check', name: '未检测到重复提交', description: '检查7天内是否有相同参数的任务在运行' },
-      { id: 'quota_check', name: '工作空间配额未超限', description: '检查工作空间GPU配额使用率是否<90%' },
-      { id: 'gpu_util', name: 'GPU利用率趋势正常', description: '检查GPU平均利用率是否≥70%' }
+      { id: 'name_check', name: '命名检查', description: '检查任务名称是否符合命名规范' },
+      { id: 'pre_validation_check', name: '任务的前置小规模验证检查', description: '检查任务描述中是否说明已完成小规模验证' },
+      { id: 'exp_count_check', name: '对比实验个数检查', description: '检查同一组任务的对比实验是否超过 3 个（>256 卡）' },
+      { id: 'duplicate_pool_check', name: '同一任务的资源池个数检查', description: '检查同一个任务是否向多个资源池重复提交' },
+      { id: 'duplicate_release_check', name: '数据代码重复的发版任务数量检查', description: '检查发版任务的预加载权重、数据、代码是否与另一发版任务一致' },
+      { id: 'queue_time_check', name: '排队时间检查', description: '检查任务排队时间是否超过 5 天' },
+      { id: 'runtime_check', name: '运行时间检查', description: '检查实验任务是否超过 3 天、发版任务是否超过 6 天' },
+      { id: 'runtime_by_type_check', name: '运行时间检查（按实验分类）', description: '按子任务类型检查运行时间是否超出限制' },
+      { id: 'gpu_count_check', name: '用卡数量检查', description: '按子任务类型检查用卡数量是否超出限制' },
+      { id: 'gpu_util_check', name: '训练任务的 GPU 利用率检查', description: '检查训练任务 GPU 使用率是否低于 70%' },
+      { id: 'restart_count_check', name: '重启次数检查', description: '检查任务重启次数是否超过 3 次' },
+      { id: 'loss_check', name: 'loss 检查', description: '检查任务 loss 是否出现不下降、突增或为 NAN' },
+      { id: 'creator_failure_check', name: '任务创建人失败次数检查', description: '检查创建人历史任务是否连续失败超过 3 次' },
+      { id: 'training_frequency_check', name: '训练频次检查', description: '检查任务在自然周期内是否超过提交阈值' }
     ],
     manualRules: [
       {
@@ -1466,44 +1721,76 @@
   };
 
   const taskMetaData = {
-    't-20260510001': { creator: '李明', status: '运行中', statusClass: 'running', gpuCards: 128, workspace: 'cv-training' },
-    't-20260509018': { creator: '赵强', status: '已完成', statusClass: 'completed', gpuCards: 512, workspace: 'cv-training' },
-    't-20260510012': { creator: '刘洋', status: '排队中', statusClass: 'queued', gpuCards: 256, workspace: 'speech-asr' },
-    't-20260508042': { creator: '陈晨', status: '已完成', statusClass: 'completed', gpuCards: 64, workspace: 'cv-training' }
+    't-20260510001': { creator: '李明', status: '运行中', statusClass: 'running', gpuCards: 128, workspace: 'cv-training', dataSource: 'aliyun', tenant: '租户A', assignee: '张伟', auditDate: '2026-06-23', auditStatus: 'pending' },
+    't-20260509018': { creator: '赵强', status: '已完成', statusClass: 'completed', gpuCards: 512, workspace: 'cv-training', dataSource: 'aliyun', tenant: '租户A', assignee: '张伟', auditDate: '2026-06-23', auditStatus: 'audited' },
+    't-20260510012': { creator: '刘洋', status: '排队中', statusClass: 'queued', gpuCards: 256, workspace: 'speech-asr', dataSource: 'supercomputing', tenant: '租户B', assignee: '李军', auditDate: '2026-06-23', auditStatus: 'pending' },
+    't-20260508042': { creator: '陈晨', status: '已完成', statusClass: 'completed', gpuCards: 64, workspace: 'cv-training', dataSource: 'aliyun', tenant: '租户C', assignee: '王磊', auditDate: '2026-06-23', auditStatus: 'audited' }
   };
 
   const autoCheckResults = {
     't-20260510001': [
       { id: 'name_check', pass: true, detail: '名称包含模型类型(yolov8)和版本(v3)' },
-      { id: 'resource_match', pass: true, detail: '128卡申请量与同类训练任务均值(110卡)接近' },
+      { id: 'pre_validation_check', pass: true, detail: '任务描述中已说明小规模验证结果' },
+      { id: 'exp_count_check', pass: true, detail: '同一组对比实验未超过 3 个' },
+      { id: 'duplicate_pool_check', pass: true, detail: '未检测到向多个资源池重复提交' },
+      { id: 'duplicate_release_check', pass: true, detail: '非发版任务，跳过' },
+      { id: 'queue_time_check', pass: true, detail: '任务已启动，不在排队' },
       { id: 'runtime_check', pass: null, detail: '任务运行中，时长待观察' },
-      { id: 'duplicate_check', pass: true, detail: '未检测到7天内重复提交' },
-      { id: 'quota_check', pass: null, detail: '当前配额使用率78%，待持续监控' },
-      { id: 'gpu_util', pass: null, detail: '当前利用率82%，趋势正常' }
+      { id: 'runtime_by_type_check', pass: null, detail: '任务运行中，按实验分类时长待观察' },
+      { id: 'gpu_count_check', pass: true, detail: '128 卡符合当前子任务类型限制' },
+      { id: 'gpu_util_check', pass: null, detail: '当前利用率 82%，运行超过 1 小时后复核' },
+      { id: 'restart_count_check', pass: true, detail: '当前重启 0 次' },
+      { id: 'loss_check', pass: null, detail: '任务运行中，loss 趋势待观察' },
+      { id: 'creator_failure_check', pass: true, detail: '创建人近期无连续失败记录' },
+      { id: 'training_frequency_check', pass: true, detail: '当前周期内提交频次未超限' }
     ],
     't-20260509018': [
       { id: 'name_check', pass: true, detail: '名称规范，包含模型和训练目标' },
-      { id: 'resource_match', pass: false, detail: '512卡申请量远超同类均值(200卡)，利用率仅52%' },
-      { id: 'runtime_check', pass: false, detail: '运行时长54小时，超过实验任务3天阈值' },
-      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
-      { id: 'quota_check', pass: true, detail: '配额使用率65%，未超限' },
-      { id: 'gpu_util', pass: false, detail: '平均GPU利用率52%，低于70%标准' }
+      { id: 'pre_validation_check', pass: true, detail: '任务描述中已说明小规模验证结果' },
+      { id: 'exp_count_check', pass: true, detail: '同一组对比实验未超过 3 个' },
+      { id: 'duplicate_pool_check', pass: true, detail: '未检测到向多个资源池重复提交' },
+      { id: 'duplicate_release_check', pass: true, detail: '非发版任务，跳过' },
+      { id: 'queue_time_check', pass: true, detail: '任务已结束，不在排队' },
+      { id: 'runtime_check', pass: false, detail: '运行时长 54 小时，超过实验任务 3 天阈值' },
+      { id: 'runtime_by_type_check', pass: false, detail: '该实验分类运行 54 小时，超出限制' },
+      { id: 'gpu_count_check', pass: false, detail: '512 卡超出当前子任务类型限制' },
+      { id: 'gpu_util_check', pass: false, detail: '平均 GPU 利用率 52%，低于 70% 标准' },
+      { id: 'restart_count_check', pass: true, detail: '当前重启 1 次' },
+      { id: 'loss_check', pass: true, detail: 'loss 正常下降' },
+      { id: 'creator_failure_check', pass: true, detail: '创建人近期无连续失败记录' },
+      { id: 'training_frequency_check', pass: true, detail: '当前周期内提交频次未超限' }
     ],
     't-20260510012': [
       { id: 'name_check', pass: true, detail: '名称包含模型版本信息' },
-      { id: 'resource_match', pass: true, detail: '256卡与语音识别大模型训练需求匹配' },
+      { id: 'pre_validation_check', pass: true, detail: '任务描述中已说明小规模验证结果' },
+      { id: 'exp_count_check', pass: true, detail: '同一组对比实验未超过 3 个' },
+      { id: 'duplicate_pool_check', pass: true, detail: '未检测到向多个资源池重复提交' },
+      { id: 'duplicate_release_check', pass: true, detail: '非发版任务，跳过' },
+      { id: 'queue_time_check', pass: null, detail: '任务排队中，排队时长待观察' },
       { id: 'runtime_check', pass: null, detail: '任务排队中，尚未开始运行' },
-      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
-      { id: 'quota_check', pass: true, detail: '配额使用率42%，未超限' },
-      { id: 'gpu_util', pass: null, detail: '任务排队中，利用率待观察' }
+      { id: 'runtime_by_type_check', pass: null, detail: '任务排队中，按实验分类时长待观察' },
+      { id: 'gpu_count_check', pass: true, detail: '256 卡符合当前子任务类型限制' },
+      { id: 'gpu_util_check', pass: null, detail: '任务排队中，利用率待观察' },
+      { id: 'restart_count_check', pass: true, detail: '当前重启 0 次' },
+      { id: 'loss_check', pass: null, detail: '任务排队中，loss 待观察' },
+      { id: 'creator_failure_check', pass: true, detail: '创建人近期无连续失败记录' },
+      { id: 'training_frequency_check', pass: true, detail: '当前周期内提交频次未超限' }
     ],
     't-20260508042': [
       { id: 'name_check', pass: true, detail: '名称规范' },
-      { id: 'resource_match', pass: true, detail: '64卡与LoRA微调任务需求匹配' },
-      { id: 'runtime_check', pass: true, detail: '运行24小时，在合理范围内' },
-      { id: 'duplicate_check', pass: true, detail: '未检测到重复提交' },
-      { id: 'quota_check', pass: true, detail: '配额使用率35%，未超限' },
-      { id: 'gpu_util', pass: true, detail: '平均GPU利用率89%，资源使用良好' }
+      { id: 'pre_validation_check', pass: true, detail: '任务描述中已说明小规模验证结果' },
+      { id: 'exp_count_check', pass: true, detail: '同一组对比实验未超过 3 个' },
+      { id: 'duplicate_pool_check', pass: true, detail: '未检测到向多个资源池重复提交' },
+      { id: 'duplicate_release_check', pass: true, detail: '非发版任务，跳过' },
+      { id: 'queue_time_check', pass: true, detail: '任务已结束，不在排队' },
+      { id: 'runtime_check', pass: true, detail: '运行 24 小时，在合理范围内' },
+      { id: 'runtime_by_type_check', pass: true, detail: '该实验分类运行 24 小时，符合限制' },
+      { id: 'gpu_count_check', pass: true, detail: '64 卡符合当前子任务类型限制' },
+      { id: 'gpu_util_check', pass: true, detail: '平均 GPU 利用率 89%，资源使用良好' },
+      { id: 'restart_count_check', pass: true, detail: '当前重启 0 次' },
+      { id: 'loss_check', pass: true, detail: 'loss 正常下降' },
+      { id: 'creator_failure_check', pass: true, detail: '创建人近期无连续失败记录' },
+      { id: 'training_frequency_check', pass: true, detail: '当前周期内提交频次未超限' }
     ]
   };
 
@@ -1574,8 +1861,9 @@
     }).join('');
   }
 
-  function renderManualRules() {
-    const container = document.getElementById('manualRuleGroup');
+  function renderManualRules(containerId, inputNamePrefix) {
+    const container = document.getElementById(containerId || 'manualRuleGroup');
+    if (!container) return;
     container.innerHTML = '';
     auditRuleConfig.manualRules.forEach(rule => {
       const block = document.createElement('div');
@@ -1597,7 +1885,7 @@
         optionEl.dataset.value = opt.value;
 
         const inputType = rule.type === 'single' ? 'radio' : 'checkbox';
-        const inputName = rule.type === 'single' ? 'manual_' + rule.id : '';
+        const inputName = rule.type === 'single' ? (inputNamePrefix || 'manual_') + rule.id : '';
         optionEl.innerHTML =
           '<input type="' + inputType + '" name="' + inputName + '" value="' + opt.value + '">' +
           '<div class="opt-text">' +
@@ -1640,18 +1928,20 @@
     if (rule.cascade && rule.cascade.trigger) {
       const isTriggered = selectedValues.includes(rule.cascade.trigger);
       const cascadeContainer = block.querySelector('.cascade-container');
-      const forceBtnId = document.getElementById('adminAuditDrawer').classList.contains('open') ? 'adminForceInterceptBtn' : 'forceInterceptBtn';
+      const adminOpen = document.getElementById('adminAuditDrawer').classList.contains('open');
+      const auditOpen = document.getElementById('auditDrawer').classList.contains('open');
+      const forceBtnId = adminOpen ? 'adminForceInterceptBtn' : (auditOpen ? 'forceInterceptBtn' : null);
 
       if (isTriggered) {
         cascadeContainer.style.display = 'block';
         renderCascadeFields(rule.cascade.fields, cascadeContainer);
-        document.getElementById(forceBtnId).style.display = 'inline-flex';
+        if (forceBtnId) document.getElementById(forceBtnId).style.display = 'inline-flex';
       } else {
         cascadeContainer.style.display = 'none';
         cascadeContainer.innerHTML = '';
         const conclusionSelected = currentAuditSelections['conclusion'] || [];
         const hasIntercept = conclusionSelected.includes('intercept');
-        document.getElementById(forceBtnId).style.display = hasIntercept ? 'inline-flex' : 'none';
+        if (forceBtnId) document.getElementById(forceBtnId).style.display = hasIntercept ? 'inline-flex' : 'none';
       }
     }
   }
@@ -1776,6 +2066,7 @@
     if (e.key === 'Escape') {
       closeAuditDrawer();
       closeAuditDetailDrawer();
+      closeBatchAuditDrawer();
       closeForceInterceptModal();
     }
   });
@@ -1790,6 +2081,30 @@
     filterState.filterFavorite = e.target.checked;
     applySortAndFilter();
   });
+
+  document.getElementById('filterUntracked').addEventListener('change', function(e) {
+    filterState.filterUntracked = e.target.checked;
+    applySortAndFilter();
+  });
+
+  // ===== Fail Count Filter =====
+  function initFailCountFilterOptions() {
+    const select = document.getElementById('failCountFilter');
+    if (!select) return;
+
+    auditRuleConfig.autoRules.forEach(rule => {
+      const option = document.createElement('option');
+      option.value = rule.id;
+      option.textContent = rule.name;
+      select.appendChild(option);
+    });
+  }
+
+  function onFailCountFilterChange() {
+    const select = document.getElementById('failCountFilter');
+    filterState.failCountFilter = select ? select.value : '';
+    applySortAndFilter();
+  }
 
   // ===== Multi-select Dropdown Toggle =====
   function toggleMultiSelect(trigger) {
@@ -1820,8 +2135,35 @@
     gpuMin: null,
     gpuMax: null,
     filterMine: true,
-    filterFavorite: false
+    filterFavorite: false,
+    filterUntracked: false,
+    failCountFilter: ''
   };
+
+  // 当前登录用户（演示数据：张伟）
+  const currentUser = { id: 'u-001', name: '张伟' };
+
+  function getTodayStr() {
+    const now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  }
+
+  function getScheduledTaskIds() {
+    // 当天排班任务：批量审核队列中分配给当前用户的任务
+    return batchAuditQueue.map(item => item.taskId);
+  }
+
+  function hasTodayAuditRecord(taskId, auditorId) {
+    const data = auditData[taskId];
+    if (!data || !data.audits || data.audits.length === 0) return false;
+
+    const today = getTodayStr();
+    return data.audits.some(audit => {
+      if (!audit.auditTime || audit.auditTime === '--') return false;
+      if (auditorId && audit.auditorId !== auditorId) return false;
+      return audit.auditTime.startsWith(today);
+    });
+  }
 
   function toggleSort(field) {
     // Update sort icon classes
@@ -1883,6 +2225,38 @@
       });
     }
 
+    // Apply "我的未追踪审核" filter
+    if (filterState.filterUntracked) {
+      const scheduledTaskIds = new Set(getScheduledTaskIds());
+      rows = rows.filter(row => {
+        const taskId = row.getAttribute('data-task-id');
+        // 仅保留当前用户当天排班任务，且当天没有留下任何审核记录的任务
+        if (!scheduledTaskIds.has(taskId)) return false;
+        return !hasTodayAuditRecord(taskId, currentUser.id);
+      });
+    }
+
+    // Apply "检查异常" filter
+    if (filterState.failCountFilter) {
+      rows = rows.filter(row => {
+        const taskId = row.getAttribute('data-task-id');
+        const failCount = getFailCount(taskId);
+        const results = autoCheckResults[taskId];
+
+        switch (filterState.failCountFilter) {
+          case 'zero':
+            return failCount !== null && failCount === 0;
+          case 'empty':
+            return failCount === null;
+          default:
+            // 按具体检查项筛选：仅显示该项不通过的任务
+            if (!results || results.length === 0) return false;
+            const result = results.find(r => r.id === filterState.failCountFilter);
+            return result && result.pass === false;
+        }
+      });
+    }
+
     // Apply sorting
     if (sortState.field) {
       rows.sort((a, b) => {
@@ -1891,6 +2265,14 @@
         if (sortState.field === 'gpuCards') {
           valA = parseInt(a.getAttribute('data-gpu-cards')) || 0;
           valB = parseInt(b.getAttribute('data-gpu-cards')) || 0;
+          return sortState.order === 'asc' ? valA - valB : valB - valA;
+        } else if (sortState.field === 'failCount') {
+          const badgeA = a.querySelector('.fail-count-badge');
+          const badgeB = b.querySelector('.fail-count-badge');
+          valA = parseInt(badgeA?.getAttribute('data-fail-count'));
+          valB = parseInt(badgeB?.getAttribute('data-fail-count'));
+          if (isNaN(valA)) valA = -1;
+          if (isNaN(valB)) valB = -1;
           return sortState.order === 'asc' ? valA - valB : valB - valA;
         } else {
           const dataAttr = sortState.field === 'createTime' ? 'data-create-time' :
@@ -2550,14 +2932,295 @@
     if (e.target === this) closeAdminAuditDrawer();
   });
 
+  // ===== Batch Audit Logic =====
+  const selectedTaskIds = new Set();
+
+  function getTaskNameById(taskId) {
+    const row = document.querySelector(`.primary-row[data-task-id="${taskId}"]`);
+    if (!row) return taskId;
+    const nameEl = row.querySelector('.task-name-text');
+    return nameEl ? nameEl.textContent : taskId;
+  }
+
+  function onRowCheckboxChange(checkbox) {
+    const taskId = checkbox.getAttribute('data-task-id');
+    if (checkbox.checked) {
+      selectedTaskIds.add(taskId);
+    } else {
+      selectedTaskIds.delete(taskId);
+    }
+    updateBatchActionBar();
+    updateSelectAllCheckbox();
+  }
+
+  function toggleSelectAll(masterCheckbox) {
+    const visibleRows = Array.from(document.querySelectorAll('#taskTableBody .primary-row')).filter(row => row.style.display !== 'none');
+    visibleRows.forEach(row => {
+      const checkbox = row.querySelector('.row-checkbox');
+      if (!checkbox) return;
+      const taskId = row.getAttribute('data-task-id');
+      if (masterCheckbox.checked) {
+        checkbox.checked = true;
+        selectedTaskIds.add(taskId);
+      } else {
+        checkbox.checked = false;
+        selectedTaskIds.delete(taskId);
+      }
+    });
+    updateBatchActionBar();
+  }
+
+  function updateSelectAllCheckbox() {
+    const masterCheckbox = document.getElementById('selectAllCheckbox');
+    if (!masterCheckbox) return;
+    const visibleRows = Array.from(document.querySelectorAll('#taskTableBody .primary-row')).filter(row => row.style.display !== 'none');
+    const visibleChecked = visibleRows.filter(row => {
+      const cb = row.querySelector('.row-checkbox');
+      return cb && cb.checked;
+    });
+    masterCheckbox.checked = visibleRows.length > 0 && visibleChecked.length === visibleRows.length;
+  }
+
+  function updateBatchActionBar() {
+    const bar = document.getElementById('batchActionBar');
+    const countEl = document.getElementById('batchActionCount');
+    if (!bar || !countEl) return;
+    countEl.textContent = selectedTaskIds.size;
+    if (selectedTaskIds.size > 0) {
+      bar.classList.add('open');
+    } else {
+      bar.classList.remove('open');
+    }
+  }
+
+  function clearBatchSelection() {
+    selectedTaskIds.clear();
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+    const masterCheckbox = document.getElementById('selectAllCheckbox');
+    if (masterCheckbox) masterCheckbox.checked = false;
+    updateBatchActionBar();
+  }
+
+  function getFailItemIds(taskId) {
+    const results = autoCheckResults[taskId];
+    if (!results || results.length === 0) return null;
+    const failIds = results.filter(r => r.pass === false).map(r => r.id).sort();
+    return failIds;
+  }
+
+  function validateBatchAudit() {
+    if (selectedTaskIds.size === 0) {
+      return { valid: false, message: '请至少选择 1 个任务' };
+    }
+
+    const scheduledTaskIds = new Set(batchAuditQueue.map(item => item.taskId));
+    for (const taskId of selectedTaskIds) {
+      if (!scheduledTaskIds.has(taskId)) {
+        return { valid: false, message: `选中任务包含非当前用户排班/分配任务（${getTaskNameById(taskId)}），无法批量审核` };
+      }
+    }
+
+    for (const taskId of selectedTaskIds) {
+      const auditStatus = document.querySelector(`.primary-row[data-task-id="${taskId}"]`)?.getAttribute('data-audit-status');
+      if (auditStatus !== 'pending' && auditStatus !== 'in-progress') {
+        return { valid: false, message: `选中任务包含非待审核/审核中状态的任务（${getTaskNameById(taskId)}），无法批量审核` };
+      }
+    }
+
+    let firstSignature = null;
+    for (const taskId of selectedTaskIds) {
+      const signature = JSON.stringify(getFailItemIds(taskId));
+      if (firstSignature === null) {
+        firstSignature = signature;
+      } else if (signature !== firstSignature) {
+        return { valid: false, message: '选中任务的检查异常不一致，无法批量审核' };
+      }
+    }
+
+    return { valid: true };
+  }
+
+  function openBatchAuditErrorModal(message) {
+    const modal = document.getElementById('batchAuditErrorModal');
+    const textEl = document.getElementById('batchAuditErrorText');
+    if (!modal || !textEl) return;
+    textEl.textContent = message;
+    modal.classList.add('open');
+  }
+
+  function closeBatchAuditErrorModal() {
+    const modal = document.getElementById('batchAuditErrorModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function openBatchAuditDrawer() {
+    const validation = validateBatchAudit();
+    if (!validation.valid) {
+      openBatchAuditErrorModal(validation.message);
+      return;
+    }
+
+    currentAuditSelections = {};
+    const taskIds = Array.from(selectedTaskIds);
+
+    // Update title and task list
+    document.getElementById('batchAuditDrawerTitle').textContent = '批量审核';
+    document.getElementById('batchAuditDrawerSubtitle').textContent = '已选择 ' + taskIds.length + ' 个任务';
+    document.getElementById('batchAuditTaskCount').textContent = taskIds.length + ' 个任务';
+
+    const taskList = document.getElementById('batchAuditTaskList');
+    taskList.innerHTML = '';
+    taskIds.forEach(taskId => {
+      const li = document.createElement('li');
+      li.textContent = getTaskNameById(taskId);
+      taskList.appendChild(li);
+    });
+
+    // Render common fail items
+    const failSection = document.getElementById('batchAuditFailSection');
+    const failList = document.getElementById('batchAuditFailList');
+    const failItems = getFailItemIds(taskIds[0]);
+    if (failItems && failItems.length > 0) {
+      failSection.style.display = 'block';
+      failList.innerHTML = failItems.map(id => {
+        const rule = auditRuleConfig.autoRules.find(r => r.id === id);
+        const name = rule ? rule.name : id;
+        return '<div class="auto-check-item is-fail">' +
+          '<div class="check-icon" style="background: var(--danger-500); color: #fff;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></div>' +
+          '<div class="check-body"><div class="check-name">' + name + '</div></div>' +
+          '<div class="check-badge">不通过</div>' +
+        '</div>';
+      }).join('');
+    } else {
+      failSection.style.display = 'none';
+      failList.innerHTML = '';
+    }
+
+    // Render manual rules
+    renderManualRules('batchManualRuleGroup', 'batch_manual_');
+    document.getElementById('batchAuditRemark').value = '';
+
+    document.getElementById('batchAuditDrawer').classList.add('open');
+  }
+
+  function closeBatchAuditDrawer() {
+    document.getElementById('batchAuditDrawer').classList.remove('open');
+    currentAuditSelections = {};
+    const batchManualGroup = document.getElementById('batchManualRuleGroup');
+    if (batchManualGroup) batchManualGroup.innerHTML = '';
+  }
+
+  function submitBatchAudit() {
+    // Validate manual rules
+    for (const rule of auditRuleConfig.manualRules) {
+      const selected = currentAuditSelections[rule.id] || [];
+      if (rule.required && selected.length === 0) {
+        alert('请选择「' + rule.label + '」');
+        return;
+      }
+      if (rule.cascade && selected.includes(rule.cascade.trigger)) {
+        for (const field of rule.cascade.fields) {
+          const cascadeSelected = currentAuditSelections[field.id] || [];
+          if (field.required && cascadeSelected.length === 0) {
+            alert('请选择「' + field.label + '」');
+            return;
+          }
+        }
+      }
+    }
+
+    const taskIds = Array.from(selectedTaskIds);
+    const conclusionSelected = currentAuditSelections['conclusion'] || [];
+    const isIntercept = conclusionSelected.includes('intercept');
+    const qual = currentAuditSelections['qualification'] || [];
+    const interceptItems = currentAuditSelections['intercept_items'] || [];
+    const remark = document.getElementById('batchAuditRemark').value.trim();
+
+    const now = new Date();
+    const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+    taskIds.forEach(taskId => {
+      if (!auditData[taskId]) {
+        auditData[taskId] = { taskName: getTaskNameById(taskId), audits: [] };
+      }
+      auditData[taskId].audits.push({
+        id: 'batch-' + timeStr.replace(/[: ]/g, '-') + '-' + taskId,
+        auditor: currentUser.name,
+        auditorId: currentUser.id,
+        status: taskMetaData[taskId]?.status || '运行中',
+        qualification: qual.join(', ') || '--',
+        conclusion: isIntercept ? '异常任务，审核拦截' : '有效任务，审核通过',
+        auditTime: timeStr,
+        forceIntercept: false,
+        interceptReason: '',
+        remark: remark || '批量审核',
+        checkItems: [],
+        interceptItems: interceptItems
+      });
+
+      // Update auditStatus
+      if (taskMetaData[taskId]) {
+        taskMetaData[taskId].auditStatus = 'audited';
+      }
+      const row = document.querySelector(`.primary-row[data-task-id="${taskId}"]`);
+      if (row) {
+        row.setAttribute('data-audit-status', 'audited');
+        // Update conclusion cell
+        const conclusionCell = row.querySelector('td:nth-child(14)');
+        if (conclusionCell) {
+          conclusionCell.innerHTML = isIntercept
+            ? '<span class="conclusion-badge reject">异常任务，审核拦截</span>'
+            : '<span class="conclusion-badge pass">有效任务，审核通过</span>';
+        }
+        // Update auditor cell
+        const auditorCell = row.querySelector('td:nth-child(12)');
+        if (auditorCell) {
+          auditorCell.textContent = currentUser.name;
+        }
+        // Update audit time cell
+        const auditTimeCell = row.querySelector('td:nth-child(16)');
+        if (auditTimeCell) {
+          auditTimeCell.textContent = timeStr;
+        }
+        // Update intercept items cell
+        const interceptCell = row.querySelector('td:nth-child(15)');
+        if (interceptCell) {
+          if (interceptItems.length > 0) {
+            interceptCell.textContent = interceptItems.map(item => {
+              const opt = auditRuleConfig.manualRules
+                .find(r => r.cascade?.fields?.some(f => f.id === 'intercept_items'))
+                ?.cascade.fields.find(f => f.id === 'intercept_items')
+                ?.options.find(o => o.value === item)?.label || item;
+              return opt;
+            }).join('、');
+          } else {
+            interceptCell.textContent = '--';
+          }
+        }
+      }
+    });
+
+    alert(`批量审核已提交：共 ${taskIds.length} 个任务`);
+    closeBatchAuditDrawer();
+    clearBatchSelection();
+  }
+
+  // Close batch audit modals on overlay click
+  document.getElementById('batchAuditErrorModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeBatchAuditErrorModal();
+  });
+  document.getElementById('batchAuditDrawer')?.addEventListener('click', function(e) {
+    if (e.target === this) closeBatchAuditDrawer();
+  });
+
   // ===== Batch Audit Queue =====
   // 分配给当前审核员、待审核或审核中的任务队列
   const batchAuditQueue = [
-    { taskId: 't-20260510001', taskName: 'yolov8-large-train-v3', status: 'pending', creator: '李明', workspace: 'cv-training', gpuCards: 128, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510001' },
-    { taskId: 't-20260510012', taskName: 'whisper-large-v3-asr', status: 'pending', creator: '刘洋', workspace: 'speech-asr', gpuCards: 256, taskStatus: '排队中', paiUrl: 'https://pai.console.aliyun.com/?workspace=speech-asr&taskId=t-20260510012' },
-    { taskId: 't-20260510015', taskName: 'llama3-70b-sft-v2', status: 'in-progress', creator: '王磊', workspace: 'nlp-llm', gpuCards: 512, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260510015' },
-    { taskId: 't-20260510008', taskName: 'stable-diffusion-xl-train', status: 'pending', creator: '陈晨', workspace: 'cv-training', gpuCards: 64, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510008' },
-    { taskId: 't-20260509033', taskName: 'bert-base-ner-finetune', status: 'in-progress', creator: '张芳', workspace: 'nlp-llm', gpuCards: 32, taskStatus: '已完成', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260509033' }
+    { taskId: 't-20260510001', taskName: 'yolov8-large-train-v3', status: 'pending', creator: '李明', workspace: 'cv-training', dataSource: 'aliyun', tenant: '租户A', assignee: '张伟', auditDate: '2026-06-23', gpuCards: 128, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510001' },
+    { taskId: 't-20260510012', taskName: 'whisper-large-v3-asr', status: 'pending', creator: '刘洋', workspace: 'speech-asr', dataSource: 'supercomputing', tenant: '租户B', assignee: '李军', auditDate: '2026-06-23', gpuCards: 256, taskStatus: '排队中', paiUrl: 'https://pai.console.aliyun.com/?workspace=speech-asr&taskId=t-20260510012' },
+    { taskId: 't-20260510015', taskName: 'llama3-70b-sft-v2', status: 'in-progress', creator: '王磊', workspace: 'nlp-llm', dataSource: 'aliyun', tenant: '租户A', assignee: '王磊', auditDate: '2026-06-23', gpuCards: 512, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260510015' },
+    { taskId: 't-20260510008', taskName: 'stable-diffusion-xl-train', status: 'pending', creator: '陈晨', workspace: 'cv-training', dataSource: 'aliyun', tenant: '租户C', assignee: '张伟', auditDate: '2026-06-23', gpuCards: 64, taskStatus: '运行中', paiUrl: 'https://pai.console.aliyun.com/?workspace=cv-training&taskId=t-20260510008' },
+    { taskId: 't-20260509033', taskName: 'bert-base-ner-finetune', status: 'in-progress', creator: '张芳', workspace: 'nlp-llm', dataSource: 'supercomputing', tenant: '租户D', assignee: '赵敏', auditDate: '2026-06-23', gpuCards: 32, taskStatus: '已完成', paiUrl: 'https://pai.console.aliyun.com/?workspace=nlp-llm&taskId=t-20260509033' }
   ];
 
   function goToBatchAudit() {
@@ -2582,6 +3245,8 @@
 
   // ===== Initialize =====
   initExpand();
+  initFailCountFilterOptions();
+  renderFailCountBadges();
   initPagination();
   updateBatchAuditBadge();
 </script>
